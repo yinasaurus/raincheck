@@ -456,6 +456,7 @@ def template_answer(intent: str, facts: list[dict], audience: str) -> str:
         return (
             f"{_get(facts, 'Trigger comparison findings')} "
             "This is a simulation on the same data used to define the triggers. It is not a validation. "
+            "The yield trigger's hit and miss counts are not a performance measure. "
             "The live payment still follows the rainfall rule only. "
             "A yield rule would also count losses that are not from the weather, such as pests or disease. "
             "It does not cover coconut, typhoons, or the dry-season crop. "
@@ -689,7 +690,7 @@ def _trigger_facts(facts: list[dict], report: dict, harvest: dict | None) -> Non
     _add(facts, "Yield trigger fired count", yielded["times_fired"])
     _add(facts, "Loss years", rain["loss_years"])
     _add(facts, "Rainfall trigger misses", rain["misses"])
-    _add(facts, "Yield trigger misses", yielded["misses"])
+    _add(facts, "Yield trigger hit and miss counts", yielded["performance"])
 
 
 def _validation_facts(facts: list[dict], report: dict, harvest: dict | None) -> None:

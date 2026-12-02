@@ -733,7 +733,7 @@ def test_a_yield_trigger_claim_is_discarded_and_the_template_stays_on_the_facts(
     assert "simulation" in body["answer"]
     assert "does not cover" in body["answer"]
     lowered = body["answer"].lower()
-    for word in ("validated", "proves", "supports"):
+    for word in ("validated", "proves", "supports", "better", "outperforms", "catches", "accurate"):
         assert word not in lowered
     labels = {item["label"] for item in body["facts_used"]}
     assert "Trigger comparison findings" in labels

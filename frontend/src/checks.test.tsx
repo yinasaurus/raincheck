@@ -341,9 +341,12 @@ describe("trigger comparison", () => {
       ],
       summary: {
         rainfall: { evaluation_years: 1, times_fired: 1, fire_rate: "1/1", loss_years: 0, hits: 0, misses: 0, paid_without_loss: 1, miss_rate: null },
-        yield: { evaluation_years: 1, times_fired: 0, fire_rate: "0/1", loss_years: 0, hits: 0, misses: 0, paid_without_loss: 0, miss_rate: null },
+        yield: { evaluation_years: 1, times_fired: 0, fire_rate: "0/1", loss_years: 0, hits: null, misses: null, paid_without_loss: null, miss_rate: "n/a: this trigger defines the loss label", performance: "n/a: this trigger defines the loss label" },
       },
-      findings: ["Over 1 evaluation years, the rainfall trigger fired 1 times and the yield trigger fired 0 times."],
+      shows: ["In the recorded seasons the rainfall rule fired once."],
+      does_not_show: ["It pays in those years by definition."],
+      fired_set_note: null,
+      findings: ["It pays in those years by definition."],
       notes: ["The yield is province-level, not farm-level."],
       label: "Exploration on the same data used to define the triggers. Not a validation. Not on-chain.",
       sources: [{ name: "Philippine Statistics Authority OpenSTAT, as republished by PhilRice PalayStat", what: "Nueva Ecija wet-season palay yield" }],
@@ -361,6 +364,10 @@ describe("trigger comparison", () => {
     render(<TriggerCompare />);
     expect(await screen.findByText("Which trigger matches real losses? (simulation)")).toBeTruthy();
     expect(screen.getByText(compared.label)).toBeTruthy();
+    expect(screen.getByTestId("trigger-reading").textContent).toContain("What this shows and does not show");
+    expect(screen.getByTestId("trigger-reading").textContent).toContain("by definition");
+    expect(screen.getAllByText(/n\/a: this trigger defines the loss label/).length).toBe(4);
+    expect(screen.getByTestId("trigger-compare").textContent).not.toMatch(/better|outperforms|validated|proves|supports|catches|accurate/);
     expect(screen.getAllByText("2001").length).toBeGreaterThan(0);
     expect(screen.getAllByText(/not available/).length).toBeGreaterThan(0);
     const effect = await screen.findByTestId("trigger-payment");

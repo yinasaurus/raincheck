@@ -19,10 +19,11 @@ type Counts = {
   times_fired: number;
   fire_rate: string | null;
   loss_years: number;
-  hits: number;
-  misses: number;
-  paid_without_loss: number;
+  hits: number | null;
+  misses: number | null;
+  paid_without_loss: number | null;
   miss_rate: string | null;
+  performance?: string | null;
 };
 
 type Body = {
@@ -36,6 +37,9 @@ type Body = {
   rows: Row[];
   summary: { rainfall: Counts; yield: Counts };
   findings: string[];
+  shows: string[];
+  does_not_show: string[];
+  fired_set_note: string | null;
   notes: string[];
   label: string;
   sources: { name: string; what?: string; licence?: string }[];
@@ -58,16 +62,25 @@ function mm(value: number | null): string {
   return `${value.toLocaleString("en-US", { minimumFractionDigits: 1, maximumFractionDigits: 1 })} mm`;
 }
 
-function Summary({ title, counts }: { title: string; counts: Counts }) {
+function Summary({ title, counts, yieldTrigger }: { title: string; counts: Counts; yieldTrigger?: boolean }) {
+  const defined = counts.performance ?? (typeof counts.miss_rate === "string" && counts.miss_rate.startsWith("n/a") ? counts.miss_rate : null);
   return (
     <div>
       <h3 className="font-display text-lg font-bold text-water">{title}</h3>
       <ul className="mt-1 list-disc space-y-1 pl-5 text-sm leading-6">
         <li>Fired {counts.times_fired} {counts.times_fired === 1 ? "time" : "times"} ({counts.fire_rate ?? "not available"}).</li>
-        <li>Loss years: {counts.loss_years}.</li>
-        <li>Fired in a loss year: {counts.hits}.</li>
-        <li>Loss year, did not fire: {counts.misses} ({counts.miss_rate ?? "not available"}).</li>
-        <li>Fired in a year that was not a loss year: {counts.paid_without_loss}.</li>
+        {yieldTrigger ? null : <li>Loss years: {counts.loss_years}.</li>}
+        {yieldTrigger ? null : <li>Fired in a loss year: {counts.hits}.</li>}
+        {yieldTrigger ? null : <li>Loss year, did not fire: {counts.misses} ({counts.miss_rate ?? "not available"}).</li>}
+        {yieldTrigger ? null : <li>Fired in a year that was not a loss year: {counts.paid_without_loss}.</li>}
+        {yieldTrigger && defined ? (
+          <>
+            <li>Fired in a loss year: {defined}.</li>
+            <li>Loss year, did not fire: {defined}.</li>
+            <li>Fired in a year that was not a loss year: {defined}.</li>
+            <li>Miss rate: {defined}.</li>
+          </>
+        ) : null}
       </ul>
     </div>
   );
@@ -161,15 +174,26 @@ export function TriggerCompare() {
               </button>
             ))}
           </div>
+          {body.fired_set_note ? <p className="mt-3 text-sm leading-6">{body.fired_set_note}</p> : null}
           <div className="mt-4 grid gap-4 sm:grid-cols-2">
             <Summary title="Rainfall trigger" counts={body.summary.rainfall} />
-            <Summary title="Yield trigger" counts={body.summary.yield} />
+            <Summary title="Yield trigger" counts={body.summary.yield} yieldTrigger />
           </div>
-          <ul className="mt-4 list-disc space-y-2 pl-5 text-sm leading-6">
-            {body.findings.map((line) => (
-              <li key={line}>{line}</li>
-            ))}
-          </ul>
+          <div className="mt-4 rounded-xl border border-line p-3" data-testid="trigger-reading">
+            <h3 className="font-display text-lg font-bold text-water">What this shows and does not show</h3>
+            <h4 className="mt-2 text-sm font-bold">Shows</h4>
+            <ul className="mt-1 list-disc space-y-2 pl-5 text-sm leading-6">
+              {(body.shows ?? []).map((line) => (
+                <li key={line}>{line}</li>
+              ))}
+            </ul>
+            <h4 className="mt-3 text-sm font-bold">Does not show</h4>
+            <ul className="mt-1 list-disc space-y-2 pl-5 text-sm leading-6">
+              {(body.does_not_show ?? body.findings).map((line) => (
+                <li key={line}>{line}</li>
+              ))}
+            </ul>
+          </div>
           <button
             type="button"
             aria-pressed={asTable}

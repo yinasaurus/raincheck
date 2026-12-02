@@ -15,6 +15,8 @@ THRESHOLDS = (-5, -10, -15)
 MIN_PRIOR_YEARS = 8
 
 LABEL = "Exploration on the same data used to define the triggers. Not a validation. Not on-chain."
+DEFINES_LABEL = "n/a: this trigger defines the loss label"
+FORBIDDEN_WORDS = ("better", "outperforms", "validated", "proves", "supports", "catches", "accurate")
 
 NOTES = (
     "A yield trigger can pay only after the yield statistics are published. That lag is not measured here.",
@@ -131,77 +133,190 @@ def _rows(rainfall: dict[int, float | None], yields: dict[int, float], threshold
     return rows
 
 
-def _times(count: int) -> str:
-    return f"{count} time" if count == 1 else f"{count} times"
+def _list_years(years: list[int]) -> str:
+    if len(years) == 1:
+        return str(years[0])
+    if len(years) == 2:
+        return f"{years[0]} and {years[1]}"
+    return ", ".join(str(year) for year in years[:-1]) + f", and {years[-1]}"
 
 
-def _years(count: int) -> str:
-    return f"{count} evaluation year" if count == 1 else f"{count} evaluation years"
+def _about_ten(fired: int, total: int) -> str:
+    if total <= 0:
+        return "no evaluated seasons"
+    tenths = round(fired * 10 / total)
+    return f"about {tenths} of 10 evaluated seasons"
 
 
-def _not_loss(count: int) -> str:
-    if count == 1:
-        return "1 evaluation year that was not a loss year"
-    return f"{count} evaluation years that were not loss years"
+def _trend_phrase(deviation: int | None) -> str:
+    if deviation is None:
+        return "yield deviation not available"
+    if deviation > 0:
+        return "yield above trend"
+    if deviation < 0:
+        return "yield below trend"
+    return "yield at the trend"
 
 
-def _findings(rows: list[dict], rainfall: dict, yield_summary: dict, threshold: int) -> list[str]:
+def _low_yield_outside_window(row: dict) -> bool | None:
+    """Inside the window, the loss label. Outside it, the full-sample trend."""
+    if row["in_evaluation"]:
+        return row["loss_year"]
+    full = row["full_sample_deviation_pct"]
+    if full is None:
+        return None
+    return full <= PRIMARY_THRESHOLD
+
+
+def _fired_set_note(rows: list[dict], threshold: int) -> str | None:
+    if threshold == PRIMARY_THRESHOLD:
+        return None
     evaluation = [row for row in rows if row["in_evaluation"]]
+    fired = [row["year"] for row in evaluation if row["yield_fired"] is True]
+    loss = [row["year"] for row in evaluation if row["loss_year"] is True]
+    added = [year for year in fired if year not in loss]
+    left_out = [year for year in loss if year not in fired]
+    unchanged = "The loss label is unchanged: an expanding-window deviation of -10% or lower."
+    if not added and not left_out:
+        return f"At {threshold}% the fired set is the same years as at -10%. {unchanged}"
+    parts = []
+    if added:
+        parts.append(f"adds {_list_years(added)}")
+    if left_out:
+        parts.append(f"leaves out {_list_years(left_out)}")
+    return f"At {threshold}% the fired set {' and '.join(parts)}. {unchanged}"
+
+
+def _shows(rows: list[dict], rainfall: dict) -> list[str]:
+    evaluation = [row for row in rows if row["in_evaluation"]]
+    if not evaluation:
+        return ["No year in this file has both a rainfall total and an expanding-window trend."]
+    first, last = evaluation[0]["year"], evaluation[-1]["year"]
+    fired = [row for row in evaluation if row["rainfall_fired"] is True]
+    if not fired:
+        fired_bit = "the rainfall rule did not fire"
+    elif len(fired) == 1:
+        row = fired[0]
+        fired_bit = f"the rainfall rule fired once ({row['year']}, {_trend_phrase(row['yield_deviation_pct'])})"
+    else:
+        detail = ", ".join(f"{row['year']} ({_trend_phrase(row['yield_deviation_pct'])})" for row in fired)
+        fired_bit = f"the rainfall rule fired {len(fired)} times ({detail})"
+    loss_count = len([row for row in evaluation if row["loss_year"] is True])
+    if rainfall["hits"] == 0:
+        loss_bit = f"in none of the {loss_count} years with yield 10% or more below trend"
+    else:
+        loss_bit = f"in {rainfall['hits']} of the {loss_count} years with yield 10% or more below trend"
+    lines = [f"In the {len(evaluation)} evaluated seasons ({first}-{last}) {fired_bit} and {loss_bit}."]
+    with_rain = [row for row in rows if row["rainfall_fired"] is not None]
+    fired_all = [row for row in with_rain if row["rainfall_fired"] is True]
+    low = [row for row in fired_all if _low_yield_outside_window(row) is True]
+    unknown = [row for row in fired_all if _low_yield_outside_window(row) is None]
+    if low:
+        low_bit = f"{len(low)} in a low-yield year"
+    elif unknown:
+        low_bit = "a low-yield check is not available for every fired year"
+    else:
+        low_bit = "none in a low-yield year"
+    lines.append(f"Across all {len(with_rain)} seasons it fired in {len(fired_all)}, {low_bit}.")
+    outside = [row["year"] for row in fired_all if not row["in_evaluation"]]
+    if outside:
+        verb = "sits" if len(outside) == 1 else "sit"
+        lines.append(
+            f"{_list_years(outside)} {verb} outside the expanding-window evaluation. "
+            "For those years the full-sample trend is the sensitivity check."
+        )
+    return lines
+
+
+def _loss_sets_match(rows: list[dict]) -> tuple[bool, int, int]:
+    evaluation = [row for row in rows if row["in_evaluation"]]
+    expanding = {row["year"] for row in evaluation if row["loss_year"] is True}
+    full = {
+        row["year"]
+        for row in evaluation
+        if row["full_sample_deviation_pct"] is not None and row["full_sample_deviation_pct"] <= PRIMARY_THRESHOLD
+    }
     differ = sum(
         1
         for row in evaluation
         if row["full_sample_deviation_pct"] is not None and row["full_sample_deviation_pct"] != row["yield_deviation_pct"]
     )
-    span = ""
-    if evaluation:
-        span = f" The evaluation years in this file run from {evaluation[0]['year']} to {evaluation[-1]['year']}."
-    lines = [
-        (
-            f"Over {_years(rainfall['evaluation_years'])}, the rainfall trigger fired "
-            f"{_times(rainfall['times_fired'])} and the yield trigger fired {_times(yield_summary['times_fired'])}.{span} "
-            "A year with rainfall but no expanding-window trend stays in the table and is left out of these counts."
-        ),
-        (
-            f"Loss years, an expanding-window deviation of {PRIMARY_THRESHOLD}% or lower: {rainfall['loss_years']}. "
-            f"The rainfall trigger fired in {rainfall['hits']} of them and did not fire in {rainfall['misses']}. "
-            f"It also fired in {_not_loss(rainfall['paid_without_loss'])}."
-        ),
-        (
-            f"At the {threshold}% cut, the yield trigger fired in {yield_summary['hits']} loss years "
-            f"and did not fire in {yield_summary['misses']}. "
-            f"It also fired in {_not_loss(yield_summary['paid_without_loss'])}."
-        ),
-    ]
+    return expanding == full, differ, len(evaluation)
+
+
+def _does_not_show(rows: list[dict], yield_summary: dict, threshold: int) -> list[str]:
+    same, differ, count = _loss_sets_match(rows)
+    loss_count = yield_summary["loss_years"]
     if threshold == PRIMARY_THRESHOLD:
-        lines.append(
-            "At the -10% cut the yield trigger and the loss label are the same rule, "
-            "so that trigger's misses on this label are zero by construction. "
-            "The -5% and -15% cuts are different rules from the loss label."
+        opening = (
+            "This does not show how a yield trigger would perform. "
+            "It pays in those years by definition, because the rule and the loss label are the same."
         )
-    outside = [row["year"] for row in rows if row["rainfall_fired"] is True and not row["in_evaluation"]]
-    if outside:
-        listed = ", ".join(str(year) for year in outside)
-        lines.append(
-            f"The rainfall trigger also fired in {listed}. "
-            "Those years have no expanding-window trend, so they stay out of the counts above."
-        )
-    if differ == 0:
-        lines.append("On this file the full-sample deviation and the expanding-window deviation match in every evaluation year.")
     else:
-        lines.append(
-            f"On this file the full-sample deviation and the expanding-window deviation differ in {differ} evaluation years."
+        opening = "This does not show how a yield trigger would perform. " + (_fired_set_note(rows, threshold) or "")
+    if same:
+        trend = (
+            f"The trend method changes the deviations (differences in {differ} of {count} years) "
+            f"while the {loss_count} loss years stay the same under both trends."
         )
-    return lines
+    else:
+        trend = (
+            f"The trend method changes the deviations (differences in {differ} of {count} years). "
+            "The loss years are not the same set under both trends."
+        )
+    return [
+        opening,
+        (
+            "At this cut the yield trigger would have fired in "
+            f"{_about_ten(yield_summary['times_fired'], yield_summary['evaluation_years'])}."
+        ),
+        "It pays only after the survey data is published. The lag is not measured here.",
+        "It depends on a province-level government survey, not one farm.",
+        "It counts losses from any cause, including losses that are not from the weather.",
+        "The yield period may not match the June to October rainfall window. Wet-season yield in this file is the July to December harvest.",
+        trend,
+        "This is an exploration on the same small dataset. It is not a validation.",
+    ]
+
+
+def _yield_view(raw: dict, threshold: int) -> dict:
+    defines = threshold == PRIMARY_THRESHOLD
+    return {
+        "evaluation_years": raw["evaluation_years"],
+        "times_fired": raw["times_fired"],
+        "fire_rate": raw["fire_rate"],
+        "loss_years": raw["loss_years"],
+        "hits": None,
+        "misses": None,
+        "paid_without_loss": None,
+        "miss_rate": DEFINES_LABEL if defines else None,
+        "performance": DEFINES_LABEL if defines else None,
+    }
 
 
 def _pack(rows: list[dict], threshold: int) -> dict:
     rainfall = _metrics(rows, "rainfall_fired")
-    yielded = _metrics(rows, "yield_fired")
+    raw_yield = _metrics(rows, "yield_fired")
+    shows = _shows(rows, rainfall)
+    does_not_show = _does_not_show(rows, raw_yield, threshold)
     return {
-        "threshold": threshold,
-        "summary": {"rainfall": rainfall, "yield": yielded},
-        "findings": _findings(rows, rainfall, yielded, threshold),
+        "summary": {"rainfall": rainfall, "yield": _yield_view(raw_yield, threshold)},
+        "shows": shows,
+        "does_not_show": does_not_show,
+        "findings": shows + does_not_show,
+        "fired_set_note": _fired_set_note(rows, threshold),
     }
+
+
+def comparison_text(body: dict) -> str:
+    """Every sentence this comparison shows, for the wording check."""
+    parts = [body.get("label", ""), body.get("fired_set_note") or ""]
+    for key in ("findings", "shows", "does_not_show", "notes"):
+        parts.extend(body.get(key) or [])
+    yield_summary = body.get("summary", {}).get("yield", {})
+    parts.append(str(yield_summary.get("performance") or ""))
+    parts.append(str(yield_summary.get("miss_rate") or ""))
+    return "\n".join(parts)
 
 
 def build_comparison(rainfall: dict[int, float | None], yields: dict[int, float], threshold: int = PRIMARY_THRESHOLD) -> dict:
@@ -225,7 +340,10 @@ def build_comparison(rainfall: dict[int, float | None], yields: dict[int, float]
         "rows": rows,
         "summary": primary["summary"],
         "sensitivity": sensitivity,
+        "shows": primary["shows"],
+        "does_not_show": primary["does_not_show"],
         "findings": primary["findings"],
+        "fired_set_note": primary["fired_set_note"],
         "notes": list(NOTES),
         "label": LABEL,
         "sources": list(SOURCES),

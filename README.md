@@ -28,7 +28,7 @@ scripts/dev.sh has not been tested on macOS or Linux; scripts/dev.ps1 was tested
 
 ## Tests
 
-Leave the dev script running. From `backend/`: `python -m pytest`. From `frontend/`: `npm test`, then `npx playwright test`. From `contracts/`: `npx hardhat test`. Last full run (2 Dec 2026): pytest 141 passed, Vitest 14, Hardhat 37, Playwright 11; counts can change.
+Leave the dev script running. From `backend/`: `python -m pytest`. From `frontend/`: `npm test`, then `npx playwright test`. From `contracts/`: `npx hardhat test`. Last full run (2 Dec 2026, wording amendment): pytest 143 passed, Vitest 14, Hardhat 37, Playwright 11, axe clean at 390 px and 1,280 px; counts can change.
 
 ## Screenshots
 ![farmer mid-season](docs/screenshots/farmer-mid-1280.png) ![farmer 2004](docs/screenshots/farmer-2004-1280.png) ![farmer 2020](docs/screenshots/farmer-2020-1280.png) ![farmer answer](docs/screenshots/farmer-answer-1280.png) ![lender verify](docs/screenshots/lender-verify-1280.png) ![backtest](docs/screenshots/backtest-1280.png) ![harvest check](docs/screenshots/harvest-1280.png) ![trigger comparison](docs/screenshots/trigger-compare-1280.png) ![limits](docs/screenshots/limits-1280.png) ![API down](docs/screenshots/api-down-1280.png)
@@ -416,7 +416,7 @@ The API maps each history row with `relief_from_history_row`. The first event st
 - This is a prototype. It is not a regulated loan, and it does not move money.
 - Twenty-six seasons and six proxy droughts are a small sample. The week-12 v1 scores will move if the record grows. v1 missed 2017. The payment-line score has only three seasons below 1,363.0 mm, and its bootstrap interval overlaps the rule's.
 - A season-total trigger can miss a damaging dry spell inside a season that still finishes above the line.
-- The lender trigger comparison is a simulation on the same Nueva Ecija file used to define it. It is not a validation, and it is not on-chain. At the -10% cut the yield trigger and the loss label are the same rule. A yield figure can be used only after it is published, and it is a province survey, not one farm.
+- The lender trigger comparison is a simulation on the same Nueva Ecija file used to define it. It is not a validation, and it is not on-chain. At the -10% cut the yield trigger and the loss label are the same rule, so that trigger's hit and miss counts are not reported as performance. A yield figure can be used only after it is published, and it is a province survey, not one farm.
 
 ## Harvest check
 
@@ -436,26 +436,30 @@ The check lists its limits in plain language: the sample is small, and typhoons,
 
 ## Trigger designs we compared
 
-The rules were written in `docs/trigger_compare_plan.txt` and committed as `662daba` on 2 Dec 2026 at 10:00:47 +0800, before any of these counts were computed. The results in this section were committed after that plan. The comparison is off-chain. It does not change the payment line, the oracle, the risk model, or a payment.
+The rules were written in `docs/trigger_compare_plan.txt` and committed as `662daba` on 2 Dec 2026 at 10:00:47 +0800, before any of these counts were computed. The results were committed as `39da13b` on 2 Dec 2026 at 10:23:19 +0800. Added after results: the yield trigger's hit/miss counts are true by definition and are no longer reported as performance. The comparison is off-chain. It does not change the payment line, the oracle, the risk model, or a payment.
 
-The rainfall trigger is the existing rule: June to October rainfall strictly below 1,363.0 mm. Equal to the line does not fire. The yield trigger is a provincial wet-season palay yield at least 10% below its trend. The cut uses `<=`. The trend is a straight line fitted on prior years only, with at least 8 prior years, so the year being scored is not in the fit. Yields in the file start in 2001, so the first year with that trend is 2009. The counts use 2009 to 2025, 17 years. The -5% and -15% cuts are sensitivity checks. The loss label stays at -10% for every cut. A second trend, the full-sample line already used by the harvest check, is reported beside it. Those two deviations can differ, and on this file they differ in 16 of the 17 evaluation years. The -10% loss set is the same five years under both trends.
+The rainfall trigger is the existing rule: June to October rainfall strictly below 1,363.0 mm. Equal to the line does not fire. The yield trigger is a provincial wet-season palay yield at least 10% below its trend. The cut uses `<=`. The trend is a straight line fitted on prior years only, with at least 8 prior years, so the year being scored is not in the fit. Yields in the file start in 2001, so the first year with that trend is 2009. The counts use 2009 to 2025, 17 years. The -5% and -15% cuts change the fired set only. The loss label stays at -10% for every cut. A second trend, the full-sample line already used by the harvest check, is reported beside it.
 
-Over those 17 years the rainfall trigger fired 1 time (2017) and missed all 5 loss years. It also fired in 2003 and 2004, which are outside this window because they do not yet have 8 prior yield years, so those two fires are not in the 17-year counts. The loss years are 2009, 2010, 2011, 2015, and 2016. At the -10% cut the yield trigger fires in exactly those years. That is the same rule as the loss label, so its misses are zero by construction. The -5% cut fires in the same five years: no evaluation year sits between -5% and -10%. The -15% cut fires in 4 of the 5 and misses 2016, whose expanding-window deviation is -10%.
+What this shows: in the 17 evaluated seasons (2009-2025) the rainfall rule fired once (2017, yield above trend) and in none of the 5 years with yield 10% or more below trend. Across all 26 seasons it fired in 3, none in a low-yield year. 2003 and 2004 sit outside the expanding-window evaluation. For those years the full-sample trend is the sensitivity check.
 
-| Trigger | Cut | Fired | Fire rate | Hits | Misses | Fired, not a loss year | Miss rate |
+What this does not show: how a yield trigger would perform. At -10% it pays in those years by definition, because the rule and the loss label are the same. Hit, miss, fired-without-loss, and miss rate for the yield trigger are n/a: this trigger defines the loss label. At this cut it would have fired in about 3 of 10 evaluated seasons. It pays only after the survey data is published. It depends on a province-level government survey, not one farm. It counts losses from any cause, including losses that are not from the weather. The yield period may not match the June to October rainfall window. Wet-season yield in this file is the July to December harvest. The trend method changes the deviations (differences in 16 of 17 years) while the 5 loss years stay the same under both trends. This is an exploration on the same small dataset. It is not a validation.
+
+At -5% the fired set is the same years as at -10%. At -15% the fired set leaves out 2016. The loss label is unchanged at both cuts: an expanding-window deviation of -10% or lower. Those two cuts are not reported as errors against the loss label.
+
+| Trigger | Cut | Fired | Fire rate | Fired in a loss year | Did not fire in a loss year | Fired, not a loss year | Miss rate |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | Rainfall | below 1,363.0 mm | 1 | 1/17 | 0 | 5 | 1 | 5/5 |
-| Yield | -5% | 5 | 5/17 | 5 | 0 | 0 | 0/5 |
-| Yield | -10% (primary) | 5 | 5/17 | 5 | 0 | 0 | 0/5 |
-| Yield | -15% | 4 | 4/17 | 4 | 1 | 0 | 1/5 |
+| Yield | -5% | 5 | 5/17 | not a performance count | not a performance count | not a performance count | not a performance count |
+| Yield | -10% (primary) | 5 | 5/17 | n/a: this trigger defines the loss label | n/a: this trigger defines the loss label | n/a: this trigger defines the loss label | n/a: this trigger defines the loss label |
+| Yield | -15% | 4 | 4/17 | not a performance count | not a performance count | not a performance count | not a performance count |
 
-Loss years stay the expanding-window deviation of -10% or lower, including when the yield cut is -5% or -15%. There are 5 loss years. No significance test is applied. This is an exploration on the same data used to define the triggers. It is not a validation.
-
-A yield trigger can pay only after the provincial statistics are published. That lag is not measured here. The figure is a government province-level survey, so the oracle problem moves to the data publisher. It also counts losses that are not from the weather. It is not a farm-level figure. Wet-season yield in this file is Semester 2, the July to December harvest. Rainfall is June to October. The two calendars may not match. Sources: Philippine Statistics Authority OpenSTAT, as republished by PhilRice PalayStat, and Open-Meteo (CC BY 4.0).
+Sources: Philippine Statistics Authority OpenSTAT, as republished by PhilRice PalayStat, and Open-Meteo (CC BY 4.0).
 
 The lender card "Which trigger matches real losses? (simulation)" shows the year table, these counts, and the three cuts. A year picker shows the example loan's month-4 payment and total repaid under each trigger, using the existing schedule preview, labelled simulation. The farmer view does not show this card. It only names the crop: wet-season rice, June to October.
 
 Credit for the yield-trigger suggestion: Darius (placeholder — team, edit this line).
+
+Credit for the harvest-data test suggestion: (placeholder — team, edit this line).
 
 ## Trigger study on multi-district data
 
