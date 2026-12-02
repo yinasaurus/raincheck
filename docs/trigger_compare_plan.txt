@@ -1,0 +1,44 @@
+Trigger comparison plan
+Written before any comparison result was computed. This file defines the rules. The numbers come later, in a separate commit.
+
+This is an off-chain simulation for display and analysis. It does not change the contract, the oracle, the live rainfall trigger, the risk model, or any payment.
+
+Rainfall trigger
+The existing rule. A year fires when that season's observed June-October rainfall is strictly below 1,363.0 mm. Equal to 1,363.0 mm does not fire.
+
+Yield trigger
+Provincial wet-season palay yield, Nueva Ecija, all ecosystems, tonnes per hectare.
+Deviation is the whole-percent gap from a trend: round((actual / trend - 1) * 100), the same rounding the harvest check already uses.
+PRIMARY threshold: deviation <= -10%. The comparison uses "<=".
+Sensitivity thresholds: deviation <= -5% and deviation <= -15%.
+A year with no yield, or a trend that is not a positive number, has a null deviation and a null yield-trigger result. Missing values are never filled in.
+
+Trend
+PRIMARY method: an expanding window fitted on PRIOR years only. The line for year Y uses yields from years before Y, and only when at least 8 prior years exist. Year Y itself is not in the fit, so there is no look-ahead.
+Evaluation years are the years that have both a rainfall total and an expanding-window trend. With yields from 2001, the first such year is 2009, so the window is about 2009-2025.
+SENSITIVITY method: the full-sample straight line already used by the harvest check, fitted on every wet-season yield at once. A full-sample deviation can differ from the expanding-window deviation for the same year. Both are reported. The primary metrics use the expanding window.
+
+Metrics
+Computed on the evaluation years only, once per trigger (rainfall, and yield at -10%, with the same counts repeated at -5% and -15%).
+- times fired
+- fire rate (times fired / evaluation years)
+- LOSS YEARS: expanding-window deviation <= -10%, whatever the trigger under test
+- hits: fired in a loss year
+- misses: loss year and did not fire
+- paid-without-loss: fired but the year is not a loss year
+- miss rate: misses / loss years, when there is at least one loss year. This is the basis-risk figure for that trigger.
+
+A rainfall total that is missing stays null. A year is not dropped from the table; its missing fields are null.
+
+Plain statements that must travel with the numbers
+- A yield trigger can pay only after the yield statistics are published. That lag is not measured here.
+- The yield figure is a government province-level survey. The oracle problem moves to the data publisher.
+- A yield trigger also pays for non-weather causes (pests, disease, prices, area planted, variety change).
+- The yield is province-level, not farm-level.
+- The harvest period and the rainfall season may not match. In this file, wet-season yield is Semester 2, the July to December harvest, described as the crop grown through the June to October rain season. Rainfall is June to October.
+
+No significance test. The number of evaluation years is small. This is an exploration on the same data used to define the triggers. It is not a validation, and it is not on-chain.
+
+Sources
+Provincial yield: Philippine Statistics Authority OpenSTAT, as republished by PhilRice PalayStat.
+Rainfall: Open-Meteo archive, CC BY 4.0.
