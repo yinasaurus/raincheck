@@ -14,6 +14,7 @@ export const fil = {
   loading: "Kinukuha ang mga naitalang season",
   empty: "Walang season na maipapakita.",
   pick: "Pumili ng season",
+  cropLine: "Crop: wet-season rice, June to October",
   dry: "Tuyong season, may relief",
   worried: "Nag-alala ang tantya, pero sapat ang ulan, kaya walang relief",
   run: "Patakbuhin ang season na ito",

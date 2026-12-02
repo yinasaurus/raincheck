@@ -15,6 +15,7 @@ const stems = [
   "lender-verify",
   "backtest",
   "harvest",
+  "trigger-compare",
   "limits",
   "farmer-answer",
   "api-down",
@@ -46,6 +47,8 @@ test("capture the farmer and lender screens", async ({ page }) => {
   await shot(page, page.getByTestId("relief-events"), "lender-verify");
   await shot(page, page.getByTestId("backtest-table"), "backtest");
   await shot(page, page.getByTestId("harvest-check"), "harvest");
+  await expect(page.getByTestId("trigger-compare")).toContainText("Not a validation");
+  await shot(page, page.getByTestId("trigger-compare"), "trigger-compare");
 
   await page.getByRole("button", { name: "Farmer" }).click();
   await runYear(page, "2020");

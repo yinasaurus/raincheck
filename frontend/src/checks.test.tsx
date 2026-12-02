@@ -10,6 +10,7 @@ import { labelBox, labelBoxesOverlap, TrendChart, type PlacedLabel } from "./cha
 import { en } from "./copy.en";
 import { fil } from "./copy.fil";
 import { FarmerView } from "./FarmerView";
+import { TriggerCompare } from "./TriggerCompare";
 import { LimitsPanel } from "./LimitsPanel";
 import { BANNED_WORDS, firstChanged, formatAmount, formatMm, formatPercent, reducedWindow, reliefSentence, showDeviation, strictlyBelow, withoutRawProbability } from "./numbers";
 import { statusMessage } from "./status";
@@ -170,6 +171,8 @@ describe("farmer view", () => {
       expect(text).toMatch(/113,436\.80/);
       expect(text).toMatch(/460\.46/);
       expect(text).not.toMatch(/2000-/);
+      expect(text).toContain("Crop: wet-season rice, June to October");
+      expect(text).not.toContain("Which trigger matches");
       expect(BANNED_WORDS.test(text)).toBe(false);
       view.unmount();
     }
@@ -321,3 +324,51 @@ function props(lang: "en" | "fil", relief: boolean) {
     onOpenRecord: () => undefined,
   };
 }
+
+describe("trigger comparison", () => {
+  it("renders the simulation card from mocked rows and leaves the payment preview labelled as a simulation", async () => {
+    const compared = {
+      threshold: -10,
+      thresholds: [-5, -10, -15],
+      primary_threshold: -10,
+      trend_method: "expanding window fitted on prior years only, minimum 8 prior years",
+      rainfall_rule: "season rainfall strictly below 1,363.0 mm",
+      yield_rule: "expanding-window deviation <= -10%",
+      loss_rule: "expanding-window deviation <= -10%",
+      rows: [
+        { year: 2004, rainfall_mm: 1243.9, rainfall_fired: true, yield_deviation_pct: 4, yield_fired: false, loss_year: false, in_evaluation: true },
+        { year: 2001, rainfall_mm: null, rainfall_fired: null, yield_deviation_pct: null, yield_fired: null, loss_year: null, in_evaluation: false },
+      ],
+      summary: {
+        rainfall: { evaluation_years: 1, times_fired: 1, fire_rate: "1/1", loss_years: 0, hits: 0, misses: 0, paid_without_loss: 1, miss_rate: null },
+        yield: { evaluation_years: 1, times_fired: 0, fire_rate: "0/1", loss_years: 0, hits: 0, misses: 0, paid_without_loss: 0, miss_rate: null },
+      },
+      findings: ["Over 1 evaluation years, the rainfall trigger fired 1 times and the yield trigger fired 0 times."],
+      notes: ["The yield is province-level, not farm-level."],
+      label: "Exploration on the same data used to define the triggers. Not a validation. Not on-chain.",
+      sources: [{ name: "Philippine Statistics Authority OpenSTAT, as republished by PhilRice PalayStat", what: "Nueva Ecija wet-season palay yield" }],
+    };
+    const preview = {
+      before: [{ month: 4, due: "2001-03-01", payment_cents: 470735 }],
+      after: [{ month: 4, due: "2001-03-01", payment_cents: 329514 }],
+      summary: { baseline_total_paid_cents: 11297634, relief_total_paid_cents: 11343680 },
+    };
+    vi.stubGlobal("fetch", (input: string) => {
+      const url = String(input);
+      const payload = url.includes("trigger-compare") ? compared : preview;
+      return Promise.resolve({ ok: true, json: () => Promise.resolve(payload) });
+    });
+    render(<TriggerCompare />);
+    expect(await screen.findByText("Which trigger matches real losses? (simulation)")).toBeTruthy();
+    expect(screen.getByText(compared.label)).toBeTruthy();
+    expect(screen.getAllByText("2001").length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/not available/).length).toBeGreaterThan(0);
+    const effect = await screen.findByTestId("trigger-payment");
+    expect(effect.textContent).toContain("simulation");
+    expect(effect.textContent).toContain("4,707.35");
+    expect(effect.textContent).toContain("3,295.14");
+    expect(effect.textContent).toContain("112,976.34");
+    expect(effect.textContent).toContain("113,436.80");
+    vi.unstubAllGlobals();
+  });
+});

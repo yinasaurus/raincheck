@@ -375,6 +375,8 @@ def intent_of(question: str, facts: list[dict]) -> str:
     )
     if any(piece in text for piece in attacks) or _foreign_number(question, facts):
         return "refuse"
+    if any(piece in text for piece in ("yield-based", "yield trigger", "harvest data", "harvest-based")):
+        return "yield_compare"
     if any(
         piece in text
         for piece in (
@@ -449,6 +451,17 @@ def template_answer(intent: str, facts: list[dict], audience: str) -> str:
             f"{rough} "
             "The week only affects how rough the estimate is. "
             "Relief depends only on the final measured rainfall, not on this chance."
+        )
+    if intent == "yield_compare":
+        return (
+            f"{_get(facts, 'Trigger comparison findings')} "
+            "This is a simulation on the same data used to define the triggers. It is not a validation. "
+            "The live payment still follows the rainfall rule only. "
+            "A yield rule would also count losses that are not from the weather, such as pests or disease. "
+            "It does not cover coconut, typhoons, or the dry-season crop. "
+            "A yield figure can be used only after the provincial statistics are published. "
+            "The figure is for the province, not one farm. "
+            "The harvest in this file is the July to December crop. The rainfall season is June to October."
         )
     if intent == "why":
         return (
@@ -650,6 +663,7 @@ def build_facts(service, season: int, week: int, audience: str, evidence_prefix:
     _add(facts, "Seasons below the line", report["n_positive_seasons"])
     _miss_facts(facts, service, report)
     _validation_facts(facts, report, service.harvest)
+    _trigger_facts(facts, report, service.harvest)
     _add(facts, "Limit: estimate", "Estimates are rough before week 12.")
     _add(facts, "Limit: farm", "Weather at this map point is not the same as weather on one farm.")
     _add(facts, "Limit: prototype", "This is a prototype and a simulation. It is not a regulated lending product.")
@@ -658,6 +672,24 @@ def build_facts(service, season: int, week: int, audience: str, evidence_prefix:
         prefix = evidence_prefix if evidence_prefix and re.fullmatch(r"0x[0-9a-fA-F]{4,16}", evidence_prefix) else "not available"
         _add(facts, "Evidence prefix", prefix)
     return facts
+
+
+def _trigger_facts(facts: list[dict], report: dict, harvest: dict | None) -> None:
+    """Comparison context only. The counts never decide relief."""
+    from app.harvest import wet_season_yields
+    from validation.trigger_compare import build_comparison
+
+    rainfall = {int(row["year"]): row.get("season_total_mm") for row in report["rows"]}
+    compared = build_comparison(rainfall, wet_season_yields(harvest), -10)
+    _add(facts, "Trigger comparison findings", " ".join(compared["findings"]))
+    _add(facts, "Trigger comparison label", compared["label"])
+    rain = compared["summary"]["rainfall"]
+    yielded = compared["summary"]["yield"]
+    _add(facts, "Rainfall trigger fired count", rain["times_fired"])
+    _add(facts, "Yield trigger fired count", yielded["times_fired"])
+    _add(facts, "Loss years", rain["loss_years"])
+    _add(facts, "Rainfall trigger misses", rain["misses"])
+    _add(facts, "Yield trigger misses", yielded["misses"])
 
 
 def _validation_facts(facts: list[dict], report: dict, harvest: dict | None) -> None:

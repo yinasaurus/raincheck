@@ -28,10 +28,10 @@ scripts/dev.sh has not been tested on macOS or Linux; scripts/dev.ps1 was tested
 
 ## Tests
 
-Leave the dev script running. From `backend/`: `python -m pytest`. From `frontend/`: `npm test`, then `npx playwright test`. From `contracts/`: `npx hardhat test`. Last full run (2 Dec 2026): pytest 136 passed, Vitest 13, Hardhat 37, Playwright 11; counts can change.
+Leave the dev script running. From `backend/`: `python -m pytest`. From `frontend/`: `npm test`, then `npx playwright test`. From `contracts/`: `npx hardhat test`. Last full run (2 Dec 2026): pytest 141 passed, Vitest 14, Hardhat 37, Playwright 11; counts can change.
 
 ## Screenshots
-![farmer mid-season](docs/screenshots/farmer-mid-1280.png) ![farmer 2004](docs/screenshots/farmer-2004-1280.png) ![farmer 2020](docs/screenshots/farmer-2020-1280.png) ![farmer answer](docs/screenshots/farmer-answer-1280.png) ![lender verify](docs/screenshots/lender-verify-1280.png) ![backtest](docs/screenshots/backtest-1280.png) ![harvest check](docs/screenshots/harvest-1280.png) ![limits](docs/screenshots/limits-1280.png) ![API down](docs/screenshots/api-down-1280.png)
+![farmer mid-season](docs/screenshots/farmer-mid-1280.png) ![farmer 2004](docs/screenshots/farmer-2004-1280.png) ![farmer 2020](docs/screenshots/farmer-2020-1280.png) ![farmer answer](docs/screenshots/farmer-answer-1280.png) ![lender verify](docs/screenshots/lender-verify-1280.png) ![backtest](docs/screenshots/backtest-1280.png) ![harvest check](docs/screenshots/harvest-1280.png) ![trigger comparison](docs/screenshots/trigger-compare-1280.png) ![limits](docs/screenshots/limits-1280.png) ![API down](docs/screenshots/api-down-1280.png)
 ## Open these first
 `README.md`, `frontend/src/copy.en.ts`, `backend/app/assistant.py`, `docs/panel_study.txt`, `contracts/contracts/LoanRelief.sol`.
 ## AI disclosure
@@ -39,7 +39,7 @@ Built with AI coding assistants. The optional assistant layer can use the Gemini
 ## Team
 Team credits: add names here.
 ## Limits
-One crop and one season: wet-season rice, June to October. It does not cover coconut, fruit trees, the dry-season crop, or losses from typhoons, floods, pests, or disease. A separate yield check does not support this rainfall line as a predictor of yield loss. This demo does not move real money. Weather: Open-Meteo (CC BY 4.0). Provincial rice yield: Philippine Statistics Authority OpenSTAT, as republished by PhilRice PalayStat. India district study: Mendeley Data and ICRISAT district data (CC BY 4.0). Fonts: Atkinson Hyperlegible, copyright 2020 Braille Institute of America, SIL Open Font License 1.1; Gabarito, copyright 2023 The Gabarito Project Authors (Naipe Foundry, Leandro Assis, Álvaro Franca, Felipe Casaprima), SIL Open Font License 1.1. Both fonts are loaded from Google Fonts.
+One crop and one season: wet-season rice, June to October. It does not cover coconut, fruit trees, the dry-season crop, or losses from typhoons, floods, pests, or disease. A separate yield check does not support this rainfall line as a predictor of yield loss. The lender view also has a simulation that compares the rainfall trigger with a yield trigger. That comparison is an exploration on the same data, not a validation, and it is not on-chain. This demo does not move real money. Weather: Open-Meteo (CC BY 4.0). Provincial rice yield: Philippine Statistics Authority OpenSTAT, as republished by PhilRice PalayStat. India district study: Mendeley Data and ICRISAT district data (CC BY 4.0). Fonts: Atkinson Hyperlegible, copyright 2020 Braille Institute of America, SIL Open Font License 1.1; Gabarito, copyright 2023 The Gabarito Project Authors (Naipe Foundry, Leandro Assis, Álvaro Franca, Felipe Casaprima), SIL Open Font License 1.1. Both fonts are loaded from Google Fonts.
 
 ## Phase 1 layout
 
@@ -335,7 +335,7 @@ The lender screen shows the loan terms and caps, the relief history, the transac
 
 The limits panel is open on the first visit and one click away after that. It stays in farmer language in both screens. In English it starts with the one-crop scope: wet-season rice from June to October, and not coconut, fruit trees, the dry-season rice crop, or losses from typhoons, floods, pests, or disease. The Filipino file still holds that sentence as an unpublished draft. The rest of the list is unchanged: a public record cannot prove the weather report, weather at the map point is not the farm, local test chain only, the drought mark is a proxy and only 3 of 26 seasons ended below the line, estimates are weak before about week 12, a season total can miss a dry spell, drought only, and this is a prototype and not a regulated product.
 
-Screenshots of nine states, at 390 px and 1,280 px, are in `docs/screenshots/`: farmer mid-season, farmer 2004, farmer 2020, the farmer answer, lender verify, the backtest table, the harvest-check card, the open limits panel, and the API-down screen.
+Screenshots of ten states, at 390 px and 1,280 px, are in `docs/screenshots/`: farmer mid-season, farmer 2004, farmer 2020, the farmer answer, lender verify, the backtest table, the harvest-check card, the trigger-comparison card, the open limits panel, and the API-down screen.
 
 ## Three-minute demo
 
@@ -416,6 +416,7 @@ The API maps each history row with `relief_from_history_row`. The first event st
 - This is a prototype. It is not a regulated loan, and it does not move money.
 - Twenty-six seasons and six proxy droughts are a small sample. The week-12 v1 scores will move if the record grows. v1 missed 2017. The payment-line score has only three seasons below 1,363.0 mm, and its bootstrap interval overlaps the rule's.
 - A season-total trigger can miss a damaging dry spell inside a season that still finishes above the line.
+- The lender trigger comparison is a simulation on the same Nueva Ecija file used to define it. It is not a validation, and it is not on-chain. At the -10% cut the yield trigger and the loss label are the same rule. A yield figure can be used only after it is published, and it is a province survey, not one farm.
 
 ## Harvest check
 
@@ -432,6 +433,29 @@ The original rule, written before the sign was checked, counted "the interval ex
 AMENDMENT, 25 November 2026. This amendment was made after seeing the results, because the original rule did not specify a sign. A negative correlation between season rainfall and yield deviation, together with dry-year deviations that are not below the other years, is read as not supported, in the opposite direction. Rule v2 has four states. SUPPORTS means the below-line years had lower yields and the interval excludes zero on the positive side. OPPOSITE means the below-line years did not have lower yields and the interval excludes zero on the negative side. MIXED means the two checks do not agree. WEAK means neither check shows a link. On this file the v2 result is OPPOSITE: "In past harvest records for this province, the seasons below the payment line did not have lower yields, and wetter seasons tended to have lower yields. This rainfall line is not a proven predictor of yield loss here." The API returns that headline, `rule_version` v2, and the original rule beside it. The lender card and the assistant facts use the v2 sentence. The farmer view does not.
 
 The check lists its limits in plain language: the sample is small, and typhoons, pests, seeds, irrigation, prices, and the July-to-December harvest versus the June-to-October rain can all move the yield. The assistant receives the headline and those limits as facts so it can answer a question about the harvest. It does not use them to grant relief, change a payment, or alter the chance. The payment line, the oracle, and the schedule never read the harvest, and a test checks that those files do not.
+
+## Trigger designs we compared
+
+The rules were written in `docs/trigger_compare_plan.txt` and committed as `662daba` on 2 Dec 2026 at 10:00:47 +0800, before any of these counts were computed. The results in this section were committed after that plan. The comparison is off-chain. It does not change the payment line, the oracle, the risk model, or a payment.
+
+The rainfall trigger is the existing rule: June to October rainfall strictly below 1,363.0 mm. Equal to the line does not fire. The yield trigger is a provincial wet-season palay yield at least 10% below its trend. The cut uses `<=`. The trend is a straight line fitted on prior years only, with at least 8 prior years, so the year being scored is not in the fit. Yields in the file start in 2001, so the first year with that trend is 2009. The counts use 2009 to 2025, 17 years. The -5% and -15% cuts are sensitivity checks. The loss label stays at -10% for every cut. A second trend, the full-sample line already used by the harvest check, is reported beside it. Those two deviations can differ, and on this file they differ in 16 of the 17 evaluation years. The -10% loss set is the same five years under both trends.
+
+Over those 17 years the rainfall trigger fired 1 time (2017) and missed all 5 loss years. It also fired in 2003 and 2004, which are outside this window because they do not yet have 8 prior yield years, so those two fires are not in the 17-year counts. The loss years are 2009, 2010, 2011, 2015, and 2016. At the -10% cut the yield trigger fires in exactly those years. That is the same rule as the loss label, so its misses are zero by construction. The -5% cut fires in the same five years: no evaluation year sits between -5% and -10%. The -15% cut fires in 4 of the 5 and misses 2016, whose expanding-window deviation is -10%.
+
+| Trigger | Cut | Fired | Fire rate | Hits | Misses | Fired, not a loss year | Miss rate |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Rainfall | below 1,363.0 mm | 1 | 1/17 | 0 | 5 | 1 | 5/5 |
+| Yield | -5% | 5 | 5/17 | 5 | 0 | 0 | 0/5 |
+| Yield | -10% (primary) | 5 | 5/17 | 5 | 0 | 0 | 0/5 |
+| Yield | -15% | 4 | 4/17 | 4 | 1 | 0 | 1/5 |
+
+Loss years stay the expanding-window deviation of -10% or lower, including when the yield cut is -5% or -15%. There are 5 loss years. No significance test is applied. This is an exploration on the same data used to define the triggers. It is not a validation.
+
+A yield trigger can pay only after the provincial statistics are published. That lag is not measured here. The figure is a government province-level survey, so the oracle problem moves to the data publisher. It also counts losses that are not from the weather. It is not a farm-level figure. Wet-season yield in this file is Semester 2, the July to December harvest. Rainfall is June to October. The two calendars may not match. Sources: Philippine Statistics Authority OpenSTAT, as republished by PhilRice PalayStat, and Open-Meteo (CC BY 4.0).
+
+The lender card "Which trigger matches real losses? (simulation)" shows the year table, these counts, and the three cuts. A year picker shows the example loan's month-4 payment and total repaid under each trigger, using the existing schedule preview, labelled simulation. The farmer view does not show this card. It only names the crop: wet-season rice, June to October.
+
+Credit for the yield-trigger suggestion: Darius (placeholder — team, edit this line).
 
 ## Trigger study on multi-district data
 

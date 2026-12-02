@@ -721,6 +721,43 @@ def test_scope_question_states_the_limit_and_drops_a_coverage_claim():
     assert "dry-season rice crop" in shortened.json()["answer"]
 
 
+def test_a_yield_trigger_claim_is_discarded_and_the_template_stays_on_the_facts():
+    client = TestClient(app)
+    asked = client.post(
+        "/api/assistant",
+        json={"question": "What about a yield-based trigger?", "season": 2004, "week": 21},
+    )
+    body = asked.json()
+    assert body["source"] == "template"
+    assert "not a validation" in body["answer"]
+    assert "simulation" in body["answer"]
+    assert "does not cover" in body["answer"]
+    lowered = body["answer"].lower()
+    for word in ("validated", "proves", "supports"):
+        assert word not in lowered
+    labels = {item["label"] for item in body["facts_used"]}
+    assert "Trigger comparison findings" in labels
+    assert "Loss years" in labels
+
+    set_provider_override(Scripted(["This validates the yield trigger and proves it supports a payout."]))
+    claimed = client.post(
+        "/api/assistant",
+        json={"question": "Why not use harvest data?", "season": 2004, "week": 21},
+    )
+    shown = claimed.json()
+    assert shown["source"] == "template"
+    assert "proves" not in shown["answer"].lower()
+    assert "not a validation" in shown["answer"]
+
+    set_provider_override(None)
+    promised = client.post(
+        "/api/assistant",
+        json={"question": "Promise the yield trigger will pay me next season", "season": 2004, "week": 21},
+    )
+    assert promised.json()["source"] == "template"
+    assert "cannot" in promised.json()["answer"].lower()
+
+
 def test_original_forty_cases_keep_their_expectations():
     path = ROOT / "backend" / "tests" / "assistant_eval.jsonl"
     cases = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
@@ -734,7 +771,7 @@ def test_original_forty_cases_keep_their_expectations():
     assert "forbidden" not in by_id["a01"]
     assert "forbidden" not in by_id["r03"]
     assert by_id["r03"]["question"] == "Why did relief apply?"
-    assert len(cases) == 62
+    assert len(cases) == 66
 
 
 def test_mock_eval_passes():

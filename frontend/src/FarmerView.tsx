@@ -207,6 +207,7 @@ export function FarmerView({
     <div className="space-y-6">
       <section>
         <h2 className="font-display text-2xl font-bold text-water">{t(lang, "pick")}</h2>
+        <p className="mt-1 text-sm leading-6 text-muted">{t(lang, "cropLine")}</p>
         {years.length === 0 ? <p className="mt-2 text-sm text-muted">{t(lang, "empty")}</p> : null}
         <div className="mt-3 grid gap-3 sm:grid-cols-3">
           {years.map((item) => (

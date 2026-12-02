@@ -327,4 +327,15 @@ def semantic_failure(answer: str, facts: list[dict], intent: str) -> str | None:
         return "semantic:coverage"
     if intent == "scope" and not states_the_scope(answer):
         return "semantic:scope-missing"
+    if intent == "yield_compare" and re.search(r"\b(validated|proves|supports)\b", answer or "", re.IGNORECASE):
+        return "semantic:validation-claim"
+    if intent == "yield_compare" and implies_coverage(answer):
+        return "semantic:coverage"
+    if intent == "yield_compare" and not states_the_yield_comparison(answer):
+        return "semantic:yield-missing"
     return None
+
+
+def states_the_yield_comparison(answer: str) -> bool:
+    text = (answer or "").lower()
+    return "not a validation" in text and "simulation" in text

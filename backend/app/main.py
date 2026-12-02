@@ -138,6 +138,20 @@ def backtest() -> dict:
     return _call(service.backtest)
 
 
+@app.get("/api/trigger-compare")
+def trigger_compare(threshold: int = Query(default=-10)) -> dict:
+    """Off-chain rainfall-versus-yield trigger comparison. It does not move a payment."""
+    from app.harvest import wet_season_yields
+    from validation.trigger_compare import build_comparison
+
+    def build() -> dict:
+        report = service.backtest()
+        rainfall = {int(row["year"]): row.get("season_total_mm") for row in report["rows"]}
+        return build_comparison(rainfall, wet_season_yields(service.harvest), threshold)
+
+    return _call(build)
+
+
 @app.get("/api/validation")
 def validation() -> dict:
     """Harvest comparison. It is not an input to relief."""

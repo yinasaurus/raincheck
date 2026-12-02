@@ -4,6 +4,7 @@ import { getEvidence } from "./api";
 import { ChartSwitch, TrendChart } from "./charts";
 import { t, type Lang } from "./copy";
 import { HarvestCheck } from "./HarvestCheck";
+import { TriggerCompare } from "./TriggerCompare";
 import { useReducedMotion } from "./motion";
 import { isNumber, showChance, showDeviation, showMm, strictlyBelow } from "./numbers";
 import { statusMessage } from "./status";
@@ -277,6 +278,7 @@ export function LenderView({
       </section>
 
       {lang === "en" && validation?.headline ? <HarvestCheck report={validation} /> : null}
+      {lang === "en" ? <TriggerCompare /> : null}
 
       <section className="rounded-2xl border border-line bg-panel p-4">
         <h2 className="font-display font-bold text-water text-2xl">{t(lang, "trend")}</h2>

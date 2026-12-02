@@ -78,6 +78,10 @@ export async function runDemo(year: number): Promise<DemoRun> {
   return { ...rest, weekly: (weekly ?? []).map(dropDeprecatedWeek) };
 }
 
+export function getTriggerCompare<T>(threshold: number): Promise<T> {
+  return request<T>(`/api/trigger-compare?threshold=${threshold}`);
+}
+
 export function previewSchedule(query: {
   principal_cents: number;
   rate_bps: number;

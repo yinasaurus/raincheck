@@ -10,6 +10,7 @@ export const en = {
   loading: "Loading the recorded seasons",
   empty: "No seasons are available.",
   pick: "Pick a season",
+  cropLine: "Crop: wet-season rice, June to October",
   dry: "Dry season, relief applies",
   worried: "The model worried, but rain was enough, so no relief",
   run: "Run this season",
