@@ -100,4 +100,4 @@ The same page points to the full licence at https://creativecommons.org/licenses
 
 4. Earlier block, kept as a record
 
-data.icrisat.org did not connect from this machine on 2026-11-25. The VDSA copy at https://vdsa.icrisat.org/vdsa-requestData.aspx asks for an account. The July 2015 apportioned manual is in docs/all-apportioned-web-document.pdf. Its rainfall file has only annual rain, June, and July plus August. That manual was not the data table.
+data.icrisat.org did not connect from this machine on 2026-11-25. The VDSA copy at https://vdsa.icrisat.org/vdsa-requestData.aspx asks for an account. The July 2015 apportioned manual is not in this repo. ICRISAT's site terms restrict copying and republishing site content without written permission, and that codebook is not the CC BY 4.0 Mendeley release, so the PDF was removed from git. Download it from https://vdsa.icrisat.org/Include/document/all-apportioned-web-document.pdf. Its rainfall file has only annual rain, June, and July plus August. That manual was not the data table. The derived table backend/data/panel/india_district_year.csv stays, and its header credits Mendeley Data and ICRISAT under CC BY 4.0.

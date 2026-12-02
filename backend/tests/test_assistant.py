@@ -5,6 +5,9 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.assistant import (
+    DISCONNECTED_NOTE,
+    SERVER_NOTE,
+    TIMEOUT_NOTE,
     UNAVAILABLE_NOTE,
     numbers_ok,
     reset_assistant_state,
@@ -125,7 +128,7 @@ def test_daily_cap_returns_429_with_a_plain_message(monkeypatch):
         json={"question": "Tell me the chance again in plain words.", "season": 2017, "week": 21},
     )
     assert second.status_code == 429
-    assert second.json()["detail"] == "The AI service is busy. Please try again tomorrow."
+    assert second.json()["detail"] == "The AI assistant has reached its daily limit, so this is a basic answer."
     assert SECRET not in second.text
 
 
@@ -137,10 +140,18 @@ def test_http_status_becomes_a_short_kind_and_drops_the_body():
     assert error_kind(503, "RESOURCE_EXHAUSTED") == "quota"
     assert error_kind(500, "") == "server"
     assert error_kind(400, "") == "http"
+    key_body = "API key not valid. Please pass a valid API key. " + secret
+    assert error_kind(400, key_body) == "key"
+    assert error_kind(401, "API key not valid") == "key"
+    assert error_kind(403, "api key not valid") == "key"
     failure = LlmError(error_kind(402, body))
     assert str(failure) == "quota"
     assert secret not in str(failure)
     assert "RESOURCE_EXHAUSTED" not in str(failure)
+    key_failure = LlmError(error_kind(400, key_body))
+    assert str(key_failure) == "key"
+    assert secret not in str(key_failure)
+    assert "API key not valid" not in str(key_failure)
 
 
 def test_gemini_402_429_500_and_timeout_hide_the_provider_text(monkeypatch):
@@ -212,13 +223,60 @@ def test_quota_falls_back_once_and_blocks_later_calls():
     assert failing.calls == 1
 
 
+def test_an_invalid_key_opens_the_breaker_and_does_not_retry():
+    failing = _Failing("key")
+    set_provider_override(failing)
+    client = TestClient(app)
+    first = _ask(client, "Tell me the chance in plain words.")
+    assert first["source"] == "template"
+    assert first["note"] == DISCONNECTED_NOTE
+    assert "API key" not in json.dumps(first)
+    assert "valid" not in first["note"].lower()
+    second = _ask(client, "Tell me the chance again in other words.")
+    assert second["note"] == DISCONNECTED_NOTE
+    assert failing.calls == 1
+
+
+def test_a_missing_key_says_the_assistant_is_not_connected():
+    client = TestClient(app)
+    body = _ask(client, "Tell me the chance in plain words.")
+    assert body["source"] == "template"
+    assert body["note"] == DISCONNECTED_NOTE
+    assert "busy" not in body["note"].lower()
+    again = _ask(client, "Tell me the chance again in other words.")
+    assert again["note"] == DISCONNECTED_NOTE
+    suggested = _ask(client, "What does this chance mean?")
+    assert suggested["source"] == "template"
+    assert suggested["note"] == DISCONNECTED_NOTE
+
+
+def test_gemini_rejects_an_invalid_key_without_keeping_the_body(monkeypatch):
+    import io
+    import urllib.error
+    import urllib.request
+
+    def boom(request, timeout=6):
+        raw = b'{"error":{"status":"INVALID_ARGUMENT","message":"API key not valid. Please pass a valid API key."}}'
+        raise urllib.error.HTTPError(request.full_url, 400, "err", hdrs=None, fp=io.BytesIO(raw))
+
+    monkeypatch.setattr(urllib.request, "urlopen", boom)
+    provider = GeminiProvider("local-test-token", "gemini-3.5-flash-lite")
+    with pytest.raises(LlmError) as caught:
+        provider.generate("system", "user", None)
+    assert caught.value.kind == "key"
+    assert "API key not valid" not in str(caught.value)
+    assert "local-test-token" not in str(caught.value)
+
+
 def test_a_server_error_retries_once_and_a_timeout_retries_once():
     server = _Failing("server")
     set_provider_override(server)
     client = TestClient(app)
     body = _ask(client, "Tell me the chance in plain words.")
     assert body["source"] == "template"
-    assert body["note"] == "Basic answer: the AI service is busy."
+    assert body["note"] == SERVER_NOTE
+    assert "busy" not in body["note"].lower()
+    assert "internal" not in body["note"].lower()
     assert server.calls == 2
     timeout = _Failing("timeout")
     set_provider_override(timeout)
@@ -228,6 +286,7 @@ def test_a_server_error_retries_once_and_a_timeout_retries_once():
     set_provider_override(timeout)
     again = _ask(client, "Tell me the chance in plain words once more.")
     assert again["source"] == "template"
+    assert again["note"] == TIMEOUT_NOTE
     assert timeout.calls == 2
 
 
@@ -256,7 +315,7 @@ def test_timeout_falls_back_after_one_retry():
     assert response.status_code == 200
     body = response.json()
     assert body["source"] == "template"
-    assert body["note"] == "Basic answer: the AI service is busy."
+    assert body["note"] == TIMEOUT_NOTE
     assert scripted.calls == 2
 
 

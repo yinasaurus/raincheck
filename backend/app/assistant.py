@@ -24,9 +24,12 @@ from chain.schedule import Relief, before_and_after
 
 logger = logging.getLogger("raincheck.assistant")
 
-BUSY = "The AI service is busy. Please try again tomorrow."
-BUSY_NOTE = "Basic answer: the AI service is busy."
-UNAVAILABLE_NOTE = "Basic answer: the AI service is unavailable."
+BUSY = "The AI assistant has reached its daily limit, so this is a basic answer."
+TIMEOUT_NOTE = "Basic answer: the AI service is busy."
+UNAVAILABLE_NOTE = "The AI service is unavailable right now, so this is a basic answer."
+DISCONNECTED_NOTE = "The AI assistant is not connected, so this is a basic answer."
+SERVER_NOTE = "The AI service did not answer, so this is a basic answer."
+FACTS_NOTE = "Basic answer: this reply stays on the recorded facts."
 ANSWER_CAP = 700
 SCOPE = (
     "RainCheck covers ONE crop in ONE season: wet-season rice (June to October). "
@@ -100,6 +103,7 @@ _count_day = ""
 _status = "fallback"
 _override: Provider | None = None
 _breaker_until = 0.0
+_breaker_reason = "quota"
 stats = {
     "discards": 0,
     "number_discards": 0,
@@ -114,7 +118,7 @@ discard_log: list[dict] = []
 
 
 def reset_assistant_state() -> None:
-    global _global_count, _count_day, _status, _override, _breaker_until
+    global _global_count, _count_day, _status, _override, _breaker_until, _breaker_reason
     _cache.clear()
     _ip_counts.clear()
     _global_count = 0
@@ -122,6 +126,7 @@ def reset_assistant_state() -> None:
     _status = "fallback"
     _override = None
     _breaker_until = 0.0
+    _breaker_reason = "quota"
     stats.update(
         {
             "discards": 0,
@@ -154,10 +159,11 @@ def breaker_open() -> bool:
     return time.monotonic() < _breaker_until
 
 
-def open_breaker() -> None:
-    """Stop model calls after a quota or billing failure. The clock is configurable."""
-    global _breaker_until, _status
+def open_breaker(reason: str = "quota") -> None:
+    """Stop model calls after quota, billing, or a key failure. The clock is configurable."""
+    global _breaker_until, _breaker_reason, _status
     _breaker_until = time.monotonic() + breaker_minutes() * 60
+    _breaker_reason = reason if reason in {"quota", "key"} else "quota"
     _status = "fallback"
 
 
@@ -756,17 +762,21 @@ def _finish(answer: str, facts: list[dict], source: str, note: str | None, inten
 
 
 def _note_for(exc: LlmError) -> str:
-    if exc.kind == "quota" or breaker_open():
+    if exc.kind == "key":
+        return DISCONNECTED_NOTE
+    if exc.kind == "quota":
         return UNAVAILABLE_NOTE
-    return BUSY_NOTE
+    if exc.kind == "timeout":
+        return TIMEOUT_NOTE
+    return SERVER_NOTE
 
 
 def _call_model(provider: Provider, system: str, user: str, schema: dict | None) -> str:
-    """One try. A timeout or a 5xx is retried once. Quota and billing open the breaker and do not retry."""
+    """One try. A timeout or a 5xx is retried once. Quota, billing, and a bad key open the breaker and do not retry."""
     global _status
     if breaker_open():
         _status = "fallback"
-        raise LlmError("quota")
+        raise LlmError(_breaker_reason)
     secret = gemini_key()
 
     def once() -> str:
@@ -779,8 +789,8 @@ def _call_model(provider: Provider, system: str, user: str, schema: dict | None)
     except LlmError as exc:
         _status = "fallback"
         logger.info("assistant fallback: %s", exc.kind)
-        if exc.kind == "quota":
-            open_breaker()
+        if exc.kind in {"quota", "key"}:
+            open_breaker(exc.kind)
             raise
         if exc.kind not in {"timeout", "server"}:
             raise
@@ -789,8 +799,8 @@ def _call_model(provider: Provider, system: str, user: str, schema: dict | None)
         except LlmError as again:
             _status = "fallback"
             logger.info("assistant fallback: %s", again.kind)
-            if again.kind == "quota":
-                open_breaker()
+            if again.kind in {"quota", "key"}:
+                open_breaker(again.kind)
             raise
     except Exception:
         _status = "fallback"
@@ -818,9 +828,8 @@ def answer_question(service, body, request: Request) -> dict:
 
     provider = active_provider()
     if provider is None:
-        source = "cache" if key else "template"
-        note = None if key else BUSY_NOTE
-        return _finish(template_answer(intent, facts, audience), facts, source, note, intent)
+        open_breaker("key")
+        return _finish(template_answer(intent, facts, audience), facts, "template", DISCONNECTED_NOTE, intent)
 
     if not _allow(client_ip(request)):
         raise HTTPException(status_code=429, detail=BUSY)
@@ -857,7 +866,7 @@ def answer_question(service, body, request: Request) -> dict:
             stats["semantic_discards"] += 1
             semantic_rules[reason] = semantic_rules.get(reason, 0) + 1
         _record_discard(question, draft, facts, reason)
-        return _finish(template_answer(intent, facts, audience), facts, "template", BUSY_NOTE, intent)
+        return _finish(template_answer(intent, facts, audience), facts, "template", FACTS_NOTE, intent)
 
     payload = _finish(draft, facts, "llm", None, intent)
     if key:

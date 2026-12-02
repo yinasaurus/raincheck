@@ -13,7 +13,7 @@ import urllib.request
 from typing import Protocol
 
 # Stable id from the Gemini model list (fetched 24 Nov 2026).
-# Flash-Lite is the high-volume model; free-tier input and output are free of charge.
+# Flash-Lite is the high-volume model. Free-tier terms change; check AI Studio.
 # Override with LLM_MODEL. Do not hard-code a key.
 DEFAULT_GEMINI_MODEL = "gemini-3.5-flash-lite"
 GEMINI_URL = "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
@@ -30,9 +30,12 @@ class LlmError(Exception):
 
 
 def error_kind(code: int, body: str) -> str:
-    """Classify an HTTP failure. The body is not kept. Quota and billing do not retry."""
-    if code in {402, 429} or "RESOURCE_EXHAUSTED" in (body or ""):
+    """Classify an HTTP failure. The body is not kept. Quota, billing, and a bad key do not retry."""
+    text = body or ""
+    if code in {402, 429} or "RESOURCE_EXHAUSTED" in text:
         return "quota"
+    if code in {400, 401, 403} and "api key not valid" in text.lower():
+        return "key"
     if 500 <= code <= 599:
         return "server"
     return "http"

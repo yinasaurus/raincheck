@@ -4,6 +4,17 @@ import { t, type Lang } from "./copy";
 
 const CHIPS = ["askChance", "askWhy", "askPay", "askLimits"] as const;
 
+export function AnswerCaption({ source, audit = false }: { source: AssistantReply["source"]; audit?: boolean }) {
+  const lang: Lang = "en";
+  if (source === "llm") {
+    return <p className="text-muted" data-testid="answer-caption">{audit ? t(lang, "auditLabel") : t(lang, "askLabel")}</p>;
+  }
+  if (source === "template") {
+    return <p className="text-muted" data-testid="answer-caption">{t(lang, "askRules")}</p>;
+  }
+  return null;
+}
+
 export function AskSeason({ season, week, loanId }: { season: number; week: number; loanId?: number }) {
   const lang: Lang = "en";
   const [question, setQuestion] = useState("");
@@ -71,7 +82,7 @@ export function AskSeason({ season, week, loanId }: { season: number; week: numb
         {reply ? (
           <div data-testid="ask-answer" data-source={reply.source}>
             {reply.note ? <p>{reply.note}</p> : null}
-            {reply.source === "template" && !reply.note ? <p>{t(lang, "askBusy")}</p> : null}
+            {reply.source === "template" && !reply.note ? <p>{t(lang, "askDisconnected")}</p> : null}
             <p>{reply.answer}</p>
             <p className="text-muted">{t(lang, "askBased")}</p>
             <ul className="max-h-40 list-disc overflow-y-auto pl-5" tabIndex={0} aria-label={t(lang, "askBased")}>
@@ -81,7 +92,7 @@ export function AskSeason({ season, week, loanId }: { season: number; week: numb
                 </li>
               ))}
             </ul>
-            <p className="text-muted">{t(lang, "askLabel")}</p>
+            <AnswerCaption source={reply.source} />
           </div>
         ) : null}
       </div>
@@ -193,8 +204,9 @@ export function AuditNote({
         {reply ? (
           <>
             {reply.note ? <p>{reply.note}</p> : null}
+            {reply.source === "template" && !reply.note ? <p>{t(lang, "askDisconnected")}</p> : null}
             <p>{reply.answer}</p>
-            <p className="text-muted">{t(lang, "auditLabel")}</p>
+            <AnswerCaption source={reply.source} audit />
           </>
         ) : null}
       </div>

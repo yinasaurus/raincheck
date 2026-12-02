@@ -2,7 +2,10 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { cleanup, render, screen, within } from "@testing-library/react";
 import { fireEvent } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+import App from "./App";
+import { AnswerCaption, AskSeason } from "./ask";
+import { LenderView, sessionReliefToShow } from "./LenderView";
 import { labelBox, labelBoxesOverlap, TrendChart, type PlacedLabel } from "./charts";
 import { en } from "./copy.en";
 import { fil } from "./copy.fil";
@@ -96,6 +99,53 @@ describe("season rainfall labels", () => {
   });
 });
 
+describe("answer labels", () => {
+  it("uses the AI label only for a model answer and the fixed-rules label for a template", async () => {
+    const model = render(<AnswerCaption source="llm" />);
+    expect(model.getByTestId("answer-caption").textContent).toContain("AI-generated from the numbers on this page");
+    expect(model.container.textContent).not.toContain("Answer from fixed rules");
+    model.unmount();
+
+    const rules = render(<AnswerCaption source="template" />);
+    expect(rules.getByTestId("answer-caption").textContent).toBe("Answer from fixed rules and the numbers on this page.");
+    expect(rules.container.textContent).not.toContain("AI-generated");
+    expect(rules.container.textContent).not.toContain("Gemini");
+    rules.unmount();
+
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (_url: string, init?: RequestInit) => {
+        const body = JSON.parse(String(init?.body ?? "{}")) as { question?: string };
+        const source = body.question === "template please" ? "template" : "llm";
+        return {
+          ok: true,
+          json: async () => ({
+            answer: "Relief follows the measured rainfall.",
+            facts_used: [{ label: "Season", value: "2004" }],
+            source,
+            note: source === "template" ? "The AI assistant is not connected, so this is a basic answer." : null,
+          }),
+        };
+      }),
+    );
+    const view = render(<AskSeason season={2004} week={21} />);
+    fireEvent.click(screen.getByRole("button", { name: "What does this chance mean?" }));
+    let answer = await screen.findByTestId("ask-answer");
+    expect(answer.textContent).toContain("AI-generated from the numbers on this page");
+    expect(answer.textContent).not.toContain("Answer from fixed rules");
+    fireEvent.change(screen.getByRole("textbox", { name: "Ask in a short sentence" }), { target: { value: "template please" } });
+    fireEvent.click(screen.getByRole("button", { name: "Ask" }));
+    answer = await screen.findByText("Answer from fixed rules and the numbers on this page.");
+    const block = answer.closest("[data-testid='ask-answer']");
+    const text = block?.textContent ?? "";
+    expect(text).toContain("The AI assistant is not connected, so this is a basic answer.");
+    expect(text).not.toContain("AI-generated");
+    expect(text).not.toContain("Gemini");
+    view.unmount();
+    vi.unstubAllGlobals();
+  });
+});
+
 describe("copy", () => {
   it("uses the same keys in English and Filipino", () => {
     expect(Object.keys(fil).sort()).toEqual(Object.keys(en).sort());
@@ -166,10 +216,51 @@ describe("farmer view", () => {
     const down = render(<FarmerView {...props("en", false)} runStatus={503} />);
     expect(down.container.textContent).toContain("The record service is not running");
     expect(down.container.textContent).toContain(".\\scripts\\dev.ps1");
+    expect(statusMessage(0, "en")).toContain("The record service is not running");
     expect(statusMessage(409, "en")).toContain("conflicts with a record that already exists");
     down.unmount();
   });
+
+  it("shows the recovery sentence when the API cannot be reached", async () => {
+    vi.stubGlobal("fetch", () => Promise.reject(new TypeError("Failed to fetch")));
+    const view = render(<App />);
+    const alert = await screen.findByRole("alert");
+    expect(alert.textContent).toContain("The record service is not running");
+    expect(alert.textContent).toContain(".\\scripts\\dev.ps1");
+    view.unmount();
+    vi.unstubAllGlobals();
+  });
+
+  it("keeps the last relief hash visible after a no-relief season", () => {
+    vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });
+    const saved = demoRun(2004, true, "0xabc123");
+    const later = demoRun(2020, false, null);
+    expect(sessionReliefToShow(later, saved)?.year).toBe(2004);
+    expect(sessionReliefToShow(saved, saved)).toBeNull();
+    const view = render(
+      <LenderView lang="en" demo={later} backtest={null} validation={null} risk={null} runStatus={null} sessionRelief={saved} />,
+    );
+    const kept = within(view.getByTestId("session-relief"));
+    expect(kept.getByText(/season 2004/i)).toBeTruthy();
+    expect(view.container.textContent).toContain("0xabc123");
+    expect(view.container.textContent).toContain("Season 2020");
+    view.unmount();
+    vi.unstubAllGlobals();
+  });
 });
+
+function demoRun(year: number, relief: boolean, hash: string | null): DemoRun {
+  return {
+    year,
+    oracle: {
+      relief_applied: relief,
+      tx_hash: hash,
+      evidence_hash: relief ? "0xevidence" : null,
+      season_total_mm: relief ? 1243.9 : 1653.8,
+      trigger_mm: 1363,
+    },
+  };
+}
 
 function row(month: number, payment_cents: number, note = ""): { month: number; payment_cents: number; note?: string } {
   return { month, payment_cents, note };

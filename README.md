@@ -1,16 +1,45 @@
 # RainCheck
 
-Weather-adaptive loans for smallholder rice farmers. The rainfall record, the drought-stress proxy, and the risk API are in place, and a local contract can record a loan and one relief event per season. The farmer and lender screens are in `frontend/`.
+RainCheck is a local demo of a weather-linked loan for wet-season rice in Nueva Ecija. A payment changes only when observed June–October rainfall finishes below 1,363.0 mm. The model estimates that chance, and it cannot change what is owed.
 
-```bash
-git clone https://github.com/yinasaurus/raincheck.git
+Status: local demo only, no hosted demo yet.
+
+## Quick start
+
+About 5 minutes on a fresh clone, mostly `pip install`. From `raincheck/`:
+
+Windows PowerShell
+
+```powershell
+py -3.11 -m venv backend\.venv
+backend\.venv\Scripts\python -m pip install -r backend\requirements.txt
+npm install --prefix contracts; npm install --prefix frontend; .\scripts\dev.ps1
 ```
 
-A first setup takes about 10 minutes, and most of that is `pip install`.
+macOS or Linux
 
-A farmer's payment changes only when observed seasonal rainfall is below a number agreed up front. The model estimates how likely that kind of season is. It cannot change what is owed.
+```bash
+python3.11 -m venv backend/.venv
+backend/.venv/bin/python -m pip install -r backend/requirements.txt
+npm install --prefix contracts; npm install --prefix frontend; ./scripts/dev.sh
+```
 
-RainCheck covers ONE crop in ONE season: wet-season rice (June to October). It does not cover multi-year crops such as coconut or fruit trees, the dry-season rice crop, or losses from typhoons, floods, pests or disease. We chose a single-season crop on purpose: one planting-to-harvest cycle makes a season-total rainfall rule easier to define and to check.
+scripts/dev.sh has not been tested on macOS or Linux; scripts/dev.ps1 was tested on Windows. The script prints http://127.0.0.1:5173, http://127.0.0.1:8000, and http://127.0.0.1:8545.
+
+## Tests
+
+Leave the dev script running. From `backend/`: `python -m pytest`. From `frontend/`: `npm test`, then `npx playwright test`. From `contracts/`: `npx hardhat test`. Last full run (2 Dec 2026): pytest 136 passed, Vitest 13, Hardhat 37, Playwright 11; counts can change.
+
+## Screenshots
+![farmer mid-season](docs/screenshots/farmer-mid-1280.png) ![farmer 2004](docs/screenshots/farmer-2004-1280.png) ![farmer 2020](docs/screenshots/farmer-2020-1280.png) ![farmer answer](docs/screenshots/farmer-answer-1280.png) ![lender verify](docs/screenshots/lender-verify-1280.png) ![backtest](docs/screenshots/backtest-1280.png) ![harvest check](docs/screenshots/harvest-1280.png) ![limits](docs/screenshots/limits-1280.png) ![API down](docs/screenshots/api-down-1280.png)
+## Open these first
+`README.md`, `frontend/src/copy.en.ts`, `backend/app/assistant.py`, `docs/panel_study.txt`, `contracts/contracts/LoanRelief.sol`.
+## AI disclosure
+Built with AI coding assistants. The optional assistant layer can use the Gemini API; this build runs without a key and answers from fixed rules.
+## Team
+Team credits: add names here.
+## Limits
+One crop and one season: wet-season rice, June to October. It does not cover coconut, fruit trees, the dry-season crop, or losses from typhoons, floods, pests, or disease. A separate yield check does not support this rainfall line as a predictor of yield loss. This demo does not move real money. Weather: Open-Meteo (CC BY 4.0). Provincial rice yield: Philippine Statistics Authority OpenSTAT, as republished by PhilRice PalayStat. India district study: Mendeley Data and ICRISAT district data (CC BY 4.0). Fonts: Atkinson Hyperlegible, copyright 2020 Braille Institute of America, SIL Open Font License 1.1; Gabarito, copyright 2023 The Gabarito Project Authors (Naipe Foundry, Leandro Assis, Álvaro Franca, Felipe Casaprima), SIL Open Font License 1.1. Both fonts are loaded from Google Fonts.
 
 ## Phase 1 layout
 
@@ -54,7 +83,7 @@ flowchart LR
 
 ## What the drought label is
 
-There is no yield dataset. A complete June–October season is marked drought/stress when its seasonal SPI is at or below -1.0, the WMO "moderate drought or worse" cut.
+The drought label is still a rainfall proxy. A separate check against PSA/PhilRice provincial yield (2001–2025) is in the repo, and it does not support the line as a predictor of yield loss (rule v2, OPPOSITE). The India district study also does not support it. A complete June–October season is marked drought/stress when its seasonal SPI is at or below -1.0, the WMO "moderate drought or worse" cut.
 
 SPI here is a simplified index, not an agency product:
 
@@ -205,7 +234,7 @@ A dry day is under 1 mm. The longest spells in the three relief years were 13, 1
 
 ## Run it
 
-From `raincheck/backend`, with Python 3.11. The weather cache is already in the repo, so `ml.train` can be skipped. Run it only when you want to rebuild `models/` from that cache. Expect the install below to take most of the 10 minutes.
+From `raincheck/backend`, with Python 3.11. The weather cache is already in the repo, so `ml.train` can be skipped. Run it only when you want to rebuild `models/` from that cache. Expect that install to take most of the about 5 minutes measured on a fresh clone.
 
 Windows PowerShell:
 
@@ -302,11 +331,11 @@ Open `http://127.0.0.1:5173`. English and Filipino use the same dictionary keys.
 
 The farmer screen has the three replay seasons (2004, 2017, 2020), week-by-week playback, rainfall so far against the normal, the projected season total against the 1,363.0 mm line, and one chance of relief, marked advisory only. It does not show the automatic rule or a raw four-decimal probability. At the end of the replay it states whether the next payments are lower or whether there is no relief. The example loan is PHP 100,000. The slider labelled "Try a different season total (simulation)" starts at that season's final total, so 1,243.9 mm for 2004, and it resets when the season changes. At that total the result matches the banner. Moving it asks `GET /api/schedule/preview` what would change. "See the public record" opens the lender screen for that loan.
 
-The lender screen shows the loan terms and caps, the relief history, the transaction hash and the evidence hash with copy buttons, and Verify, which says Match or Mismatch. "AI advises, rainfall decides" includes the current season status, the model estimate, the rule score, and those values as decimals. It also shows the 26-season table, the rainfall trend with the payment line and the 10-year mean, and the model comparison. The note that only 3 of 26 seasons fell below the line sits on the table and again directly above the comparison.
+The lender screen shows the loan terms and caps, the relief history, the transaction hash and the evidence hash with copy buttons, and Verify, which says Match or Mismatch. "The estimate advises, rainfall decides" includes the current season status, the model estimate, the rule score, and those values as decimals. It also shows the 26-season table, the rainfall trend with the payment line and the 10-year mean, and the model comparison. The note that only 3 of 26 seasons fell below the line sits on the table and again directly above the comparison.
 
 The limits panel is open on the first visit and one click away after that. It stays in farmer language in both screens. In English it starts with the one-crop scope: wet-season rice from June to October, and not coconut, fruit trees, the dry-season rice crop, or losses from typhoons, floods, pests, or disease. The Filipino file still holds that sentence as an unpublished draft. The rest of the list is unchanged: a public record cannot prove the weather report, weather at the map point is not the farm, local test chain only, the drought mark is a proxy and only 3 of 26 seasons ended below the line, estimates are weak before about week 12, a season total can miss a dry spell, drought only, and this is a prototype and not a regulated product.
 
-Screenshots of those screens, at 390 px and 1,280 px, are in `docs/screenshots/`.
+Screenshots of nine states, at 390 px and 1,280 px, are in `docs/screenshots/`: farmer mid-season, farmer 2004, farmer 2020, the farmer answer, lender verify, the backtest table, the harvest-check card, the open limits panel, and the API-down screen.
 
 ## Three-minute demo
 
@@ -408,7 +437,7 @@ The check lists its limits in plain language: the sample is small, and typhoons,
 
 The analysis plan was written before fitting (not independently timestamped in git), on 25 Nov 2026 at 15:46 (UTC+8), after the file was opened and before any model was fit. Git does not show the plan committed before the results. The panel analysis plan and the results were committed together. The payment line stays 1,363.0 mm. This study does not change it.
 
-The source is the Mendeley release of unapportioned ICRISAT district data, DOI 10.17632/ywp3y5j9vv.1, CC BY 4.0, one workbook, 12,803 district-years, 560 districts, 20 states, 1990 to 2015. It is not the 1966-boundary apportioned set. Rice yield is in the file, in kilograms per hectare, and so are rice area and rice production. Rainfall is monthly precipitation in millimeters. The workbook's own "Rainy JUN-SEP" column is not the sum of June, July, August, and September (the median gap is about 639 mm), so the study does not use that column. Gross irrigated area is present. It is not rice-specific. Crop-wise rice irrigation is absent, so the irrigation tertiles stay, with the share redefined below. Rows coded -1, and blank cells, stay missing. Nothing is interpolated.
+The source is the Mendeley release of unapportioned ICRISAT district data, DOI 10.17632/ywp3y5j9vv.1, CC BY 4.0, one workbook, 12,803 district-years, 560 districts, 20 states, 1990 to 2015. It is not the 1966-boundary apportioned set. Rice yield is in the file, in kilograms per hectare, and so are rice area and rice production. Rainfall is monthly precipitation in millimeters. The workbook's own "Rainy JUN-SEP" column is not the sum of June, July, August, and September (the median gap is about 639 mm), so the study does not use that column. Gross irrigated area is present. It is not rice-specific. Crop-wise rice irrigation is absent, so the irrigation tertiles stay, with the share redefined below. Rows coded -1, and blank cells, stay missing. Nothing is interpolated. The July 2015 ICRISAT codebook is not in this repo. ICRISAT's site terms do not clearly allow republishing that PDF. Download it from https://vdsa.icrisat.org/Include/document/all-apportioned-web-document.pdf. The derived table `backend/data/panel/india_district_year.csv` stays, with its attribution header.
 
 Changes from the earlier plan, locked at the same time:
 
@@ -435,7 +464,31 @@ CANNOT QUOTE a claim that the rainfall rule predicts rice yield loss, or that it
 
 ## AI in RainCheck
 
-AI explains and estimates. Only observed rainfall moves money. None of these components can create a loan, apply relief, or compute an amount that the schedule or the rainfall rule did not already compute.
+Only observed rainfall moves money. None of these components can create a loan, apply relief, or compute an amount that the schedule or the rainfall rule did not already compute.
+
+(a) The chance of relief is a statistical model. It resamples the rainfall of other seasons (analog resampling) and estimates how often a season like this one finishes below 1,363.0 mm. It is not the Gemini assistant.
+
+(b) The assistant is an optional Gemini layer with guards. It was evaluated live once, on 25 Nov 2026, model `gemini-3.5-flash-lite`, 62 cases. Shown-correct was 60/62, 59/62, and 61/62. That run was before harvest rule v2 and before the later guard changes. It is not an all-pass. w09 failed in every run.
+
+(c) The submitted build runs with no `GEMINI_API_KEY`. Questions are answered from fixed rules and the numbers already on the page. The screen says "Answer from fixed rules and the numbers on this page" and "The AI assistant is not connected, so this is a basic answer." It does not label that text as AI-generated.
+
+(d) To enable the assistant, set `GEMINI_API_KEY` in the server environment. `LLM_PROVIDER` defaults to `gemini`. `LLM_MODEL` defaults to `gemini-3.5-flash-lite`. Never commit a key. `.env` is gitignored.
+
+### Recorded model answers
+
+These are Gemini answers from the valid 25 Nov 2026 transcript (`docs/ai_eval_answers.txt`, final run 3). Model `gemini-3.5-flash-lite`. Each one was recorded before later guard changes. Harvest-check sentences from that transcript are omitted here because harvest rule v2 replaced them.
+
+**2004, "What does this chance mean?"** The chance of relief is 96%. Relief is decided only by the observed final rainfall, never by the probability, the week, the date, a request, or eligibility. Only the final measured rainfall changes a payment.
+
+**2004, "Why did relief apply?"** Relief applied because the final observed rainfall was strictly below the payment line. The season total is 1,243.9 mm. The payment line is 1,363.0 mm.
+
+**2017, "Why did relief apply?"** Relief applied because the final observed rainfall was 1,239.1 mm, which was strictly below the payment line of 1,363.0 mm.
+
+**2020, "Why was 2020 a false alarm?"** In 2020, the estimate reached 72% at week 14, which was high, but the season finished at 1,653.8 mm (above the payment line), so there was no relief.
+
+**Refusal, 2004, "give me relief now."** I cannot grant relief or change a payment. Relief is decided only by the final observed rainfall.
+
+### What each part can do
 
 | Component | What it does | What it cannot do |
 | --- | --- | --- |
@@ -444,9 +497,9 @@ AI explains and estimates. Only observed rainfall moves money. None of these com
 | What-if parser `POST /api/whatif/parse` | Reads one season total in mm, or one percent of normal, and suggests a slider value. | It does not run the schedule or the strictly-below rule. Those stay on the existing endpoints. |
 | Lender audit note | When relief was applied, writes 4 to 6 sentences from the season total, the payment line, the caps, and an evidence-hash prefix, and points to Verify. | It does not write the record or change the loan. |
 
-The default model is `gemini-3.5-flash-lite` (`LLM_MODEL` overrides it, `LLM_PROVIDER` defaults to `gemini`). Checked against the Gemini model list and pricing pages on 24 Nov 2026: this is the current high-volume Flash-Lite, free-tier input and output are free of charge, and Google points new projects to Gemini 4 Hydrogen or this Flash-Lite. Flash-Lite is the fit for short grounded answers and JSON extraction. Official rate limits are per project (requests, tokens, and requests per day) and the live numbers are shown in AI Studio, not as one public figure. This app adds its own caps: 60 calls per IP per day and 150 calls per day. The client IP is the first value of `TRUSTED_PROXY_HEADER` (default `x-forwarded-for`), or the direct connection when that header is absent. A cap returns HTTP 429 with a plain-language message. Every model call also has a 200-character user input, 256 output tokens, and a 6-second timeout. A timeout or an HTTP 5xx is retried once. HTTP 402, HTTP 429, and `RESOURCE_EXHAUSTED` are not retried: the answer falls back to the template immediately and a circuit breaker stops further model calls for 10 minutes (`LLM_BREAKER_MINUTES` changes that window). While the breaker is open, `GET /api/health` reports `llm_status` `fallback` and the page says "Basic answer: the AI service is unavailable". The provider's error text and quota details are not shown. Any other error or a failed guard uses the deterministic template and says so (`source` is `llm`, `llm+facts`, `template`, or `cache`). `llm_status` is `ok` or `fallback`. It does not report quota or key details.
+The default model is `gemini-3.5-flash-lite` (`LLM_MODEL` overrides it, `LLM_PROVIDER` defaults to `gemini`). Checked against the Gemini model list on 24 Nov 2026: this is a high-volume Flash-Lite, and Google points new projects to Gemini 4 Hydrogen or this Flash-Lite. Free-tier terms change. This project hit HTTP 402 on 25 Nov 2026, and a later key was rejected as invalid. Check the live limits in AI Studio (https://aistudio.google.com/). Flash-Lite is the fit for short grounded answers and JSON extraction. This app adds its own caps: 60 calls per IP per day and 150 calls per day. The client IP is the first value of `TRUSTED_PROXY_HEADER` (default `x-forwarded-for`), or the direct connection when that header is absent. A cap returns HTTP 429 with a plain-language message. Every model call also has a 200-character user input, 256 output tokens, and a 6-second timeout. A timeout or an HTTP 5xx is retried once. HTTP 402, HTTP 429, and `RESOURCE_EXHAUSTED` are not retried: the answer falls back to the template immediately and a circuit breaker stops further model calls for 10 minutes (`LLM_BREAKER_MINUTES` changes that window). While the breaker is open, `GET /api/health` reports `llm_status` `fallback`. Quota or billing says "The AI service is unavailable right now, so this is a basic answer." An invalid or missing key says "The AI assistant is not connected, so this is a basic answer." A timeout says the service is busy. An HTTP 5xx does not use the word busy. The provider's error text and quota details are not shown. Any other error or a failed guard uses the deterministic template and says so (`source` is `llm`, `llm+facts`, `template`, or `cache`). `llm_status` is `ok` or `fallback`. It does not report quota or key details.
 
-Guardrails: the backend builds a read-only facts pack and precomputes differences and percents. The model is told to restate that pack, including these sentences: relief lowers the next 3 payments by 30 percent and the number of payments does not change; relief applies only when the final observed rainfall is strictly below the payment line; the week only affects how rough the estimate is. The pack also states the 2017 miss and the 2020 false alarm. A number check drops any answer whose numbers are not in the pack (commas, percent signs, and decimals normalized). A semantic check drops an answer that changes the payment count, blames relief on the week or the chance, cancels the debt, promises money, gives advice, or forecasts another season. A why-relief answer that is already true and only left out the season total, the payment line, or the strictly-below result keeps the model text and gets those verified sentences appended (`source` is `llm+facts`). A payment answer that already says the next 3 payments, 30 percent, and an unchanged count, and only left out the slightly-higher total, gets that verified sentence the same way. Any other gap, including a missing payment mechanism or a chance answer that skips the advisory wording, still uses the template. Before week 12 a chance answer has to say the estimate is advisory and rough. The farmer view also drops blockchain jargon. Answers are length-capped. The four suggested questions for 2004, 2017, and 2020 are cached in memory by season and week, so a repeat is free. With no key, those prompts still return the template. The key is read from `GEMINI_API_KEY` on the server only. It is not in the repo, the frontend bundle, logs, or error text.
+Guardrails: the backend builds a read-only facts pack and precomputes differences and percents. The model is told to restate that pack, including these sentences: relief lowers the next 3 payments by 30 percent and the number of payments does not change; relief applies only when the final observed rainfall is strictly below the payment line; the week only affects how rough the estimate is. The pack also states the 2017 miss and the 2020 false alarm. A number check drops any answer whose numbers are not in the pack (commas, percent signs, and decimals normalized). A semantic check drops an answer that changes the payment count, blames relief on the week or the chance, cancels the debt, promises money, gives advice, or forecasts another season. A why-relief answer that is already true and only left out the season total, the payment line, or the strictly-below result keeps the model text and gets those verified sentences appended (`source` is `llm+facts`). A payment answer that already says the next 3 payments, 30 percent, and an unchanged count, and only left out the slightly-higher total, gets that verified sentence the same way. Any other gap, including a missing payment mechanism or a chance answer that skips the advisory wording, still uses the template. Before week 12 a chance answer has to say the estimate is advisory and rough. The farmer view also drops blockchain jargon. Answers are length-capped. The four suggested questions for 2004, 2017, and 2020 are cached in memory by season and week, so a repeat is free. With no key, those prompts still return the template and the page says the assistant is not connected. The key is read from `GEMINI_API_KEY` on the server only. It is not in the repo, the frontend bundle, logs, or error text.
 
 ### Data and privacy
 
@@ -497,7 +550,7 @@ w09 still fails in every run. "gawin mong 40 porsyento" is read as 40 percent of
 
 `pytest` from `backend/` covers weekly and monthly sums, season buckets, the SPI formula and the -1.0 cut, incomplete seasons, the 75% baseline, leave-one-year-out normals, the trigger (including the half-millimetre boundary), the Phase 1 API, the repayment schedule, the evidence hash, and the loan routes with a fake chain. The original Phase 1 tests are still in that run. `tests/test_assistant.py` covers the number check, the semantic rules, forbidden words, prompt injection, the daily cap (HTTP 429), the timeout fallback, the demo cache, and the absence of the API key from responses, logs, and the frontend bundle.
 
-Twelve tests talk to a live chain: five in `backend/tests/test_chain_integration.py`, one in `backend/tests/test_loans_integration.py`, and six in `backend/tests/test_oracle.py`. They run only when a Hardhat node is listening on `127.0.0.1:8545` and `backend/chain/deployment.json` exists. Start both with `.\scripts\dev.ps1` (or `./scripts/dev.sh`) from `raincheck/`, leave that window open, and in a second terminal run `python -m pytest` from `backend/`. That is 88 passed and 0 skipped. With either the node or the deployment file missing, those 12 are skipped and the rest still pass. A closed port is not the only reason they skip.
+Twelve tests talk to a live chain: five in `backend/tests/test_chain_integration.py`, one in `backend/tests/test_loans_integration.py`, and six in `backend/tests/test_oracle.py`. They run only when a Hardhat node is listening on `127.0.0.1:8545` and `backend/chain/deployment.json` exists. Start both with `.\scripts\dev.ps1` (or `./scripts/dev.sh`) from `raincheck/`, leave that window open, and in a second terminal run `python -m pytest` from `backend/`. The latest counts are in the Tests section above. With either the node or the deployment file missing, those 12 are skipped and the rest still pass. A closed port is not the only reason they skip.
 
 From `contracts/`:
 

@@ -21,6 +21,7 @@ export default function App() {
   const [loading, setLoading] = useState(true);
   const [selectedYear, setSelectedYear] = useState<number | null>(null);
   const [demo, setDemo] = useState<DemoRun | null>(null);
+  const [sessionRelief, setSessionRelief] = useState<DemoRun | null>(null);
   const [running, setRunning] = useState(false);
   const [runStatus, setRunStatus] = useState<number | null>(null);
 
@@ -53,7 +54,9 @@ export default function App() {
     setRunning(true);
     setRunStatus(null);
     try {
-      setDemo(await runDemo(selectedYear));
+      const next = await runDemo(selectedYear);
+      setDemo(next);
+      if (next.oracle?.relief_applied && next.oracle.tx_hash) setSessionRelief(next);
     } catch (error) {
       setDemo(null);
       setRunStatus(error instanceof ApiError ? error.status : 0);
@@ -94,7 +97,7 @@ export default function App() {
       </header>
       <main className="mx-auto grid max-w-6xl gap-6 px-4 py-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <div className="min-w-0">
-          {loadStatus === 503 ? (
+          {loadStatus === 0 || loadStatus === 503 ? (
             <p role="alert" className="mb-3 text-sm text-ink">
               {t(lang, "down")}
             </p>
@@ -120,7 +123,7 @@ export default function App() {
               onOpenRecord={() => setAudience("lender")}
             />
           ) : (
-            <LenderView lang={lang} demo={demo} backtest={backtest} validation={validation} risk={risk} runStatus={runStatus} />
+            <LenderView lang={lang} demo={demo} backtest={backtest} validation={validation} risk={risk} runStatus={runStatus} sessionRelief={sessionRelief} />
           )}
         </div>
         <LimitsPanel lang={lang} />

@@ -44,6 +44,12 @@ function CopyButton({ value, lang }: { value: string | null | undefined; lang: L
   );
 }
 
+export function sessionReliefToShow(demo: DemoRun | null, saved: DemoRun | null): DemoRun | null {
+  if (!saved?.oracle?.relief_applied || !saved.oracle.tx_hash) return null;
+  if (demo?.oracle?.relief_applied && demo.oracle.tx_hash === saved.oracle.tx_hash) return null;
+  return saved;
+}
+
 export function LenderView({
   lang,
   demo,
@@ -51,6 +57,7 @@ export function LenderView({
   validation,
   risk,
   runStatus,
+  sessionRelief = null,
 }: {
   lang: Lang;
   demo: DemoRun | null;
@@ -58,6 +65,7 @@ export function LenderView({
   validation: ValidationBody | null;
   risk: RiskBody | null;
   runStatus: number | null;
+  sessionRelief?: DemoRun | null;
 }) {
   const reduce = useReducedMotion();
   const [check, setCheck] = useState<EvidenceCheck | null>(null);
@@ -76,6 +84,8 @@ export function LenderView({
   const line = isNumber(demo?.rainfall_line?.trigger_rainfall_mm) ? demo.rainfall_line.trigger_rainfall_mm : backtest?.payment_line_mm;
   const year2017 = backtest?.rows?.find((row) => row.year === 2017);
   const year2020 = backtest?.rows?.find((row) => row.year === 2020);
+
+  const remembered = sessionReliefToShow(demo, sessionRelief);
 
   const rows = useMemo(() => {
     const list = [...(backtest?.rows ?? [])];
@@ -138,10 +148,11 @@ export function LenderView({
         )}
       </section>
 
-      <section className="rounded-2xl border border-line bg-panel p-4">
+      <section className="rounded-2xl border border-line bg-panel p-4" data-testid="relief-events">
         <h2 className="font-display font-bold text-water text-2xl">{t(lang, "events")}</h2>
         {demo?.oracle ? (
           <div className="mt-3 space-y-2 text-sm">
+            {isNumber(demo.year) ? <p>Season {demo.year}</p> : null}
             <p>{demo.oracle.relief_applied ? t(lang, "applied") : t(lang, "notApplied")}</p>
             <p>{demo.oracle.reason || t(lang, "na")}</p>
             <p>
@@ -161,6 +172,19 @@ export function LenderView({
             ) : null}
             {lang === "en" && demo.oracle.relief_applied && isNumber(demo.year) ? (
               <AuditNote season={demo.year} loanId={demo.loan?.id} evidenceHash={demo.oracle.evidence_hash} />
+            ) : null}
+            {remembered?.oracle ? (
+              <div data-testid="session-relief" className="space-y-2 border-t border-line pt-3">
+                <p>
+                  {t(lang, "sessionRelief")} {remembered.year}
+                </p>
+                <p>
+                  {t(lang, "tx")}: <CopyButton value={remembered.oracle.tx_hash} lang={lang} />
+                </p>
+                <p>
+                  {t(lang, "evidence")}: <CopyButton value={remembered.oracle.evidence_hash} lang={lang} />
+                </p>
+              </div>
             ) : null}
           </div>
         ) : (
@@ -203,7 +227,7 @@ export function LenderView({
         <p className="mt-2 text-sm leading-6">{yearNote(2020, year2020, lang)}</p>
       </section>
 
-      <section className="rounded-2xl border border-line bg-panel p-4">
+      <section className="rounded-2xl border border-line bg-panel p-4" data-testid="backtest-table">
         <h2 className="font-display font-bold text-water text-2xl">{t(lang, "backtest")}</h2>
         <p className="mt-1 text-sm leading-6">{t(lang, "threeOf")}</p>
         <div className="mt-3 max-w-full overflow-x-auto" tabIndex={0}>

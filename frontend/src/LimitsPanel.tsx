@@ -42,6 +42,9 @@ export function LimitsPanel({ lang }: { lang: Lang }) {
           <li key={line}>{line}</li>
         ))}
       </ul>
+      <p data-testid="credits" className="mt-4 text-sm leading-6 text-ink">
+        {t(lang, "credits")}
+      </p>
     </aside>
   );
 }

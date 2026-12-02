@@ -16,7 +16,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   try {
     response = await fetch(`${BASE}${path}`, init);
   } catch {
-    throw new ApiError(503, "The record service is not running");
+    throw new ApiError(0, "The record service is not running");
   }
   if (!response.ok) {
     let detail = response.statusText;
