@@ -118,6 +118,8 @@ def test_readme_comparison_section_avoids_the_forbidden_words():
     assert "10:00:47" in section
     assert "39da13b" in section
     assert "10:23:19" in section
+    assert "df11950" in section
+    assert "13:11:59" in section
     assert "no longer reported as performance" in section
     assert "n/a: this trigger defines the loss label" in section
 

@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { AuditNote } from "./ask";
 import { getEvidence } from "./api";
 import { ChartSwitch, TrendChart } from "./charts";
-import { t, type Lang } from "./copy";
+import { filipinoEnabled, shownLang, t, type Lang } from "./copy";
 import { HarvestCheck } from "./HarvestCheck";
 import { TriggerCompare } from "./TriggerCompare";
 import { useReducedMotion } from "./motion";
@@ -200,7 +200,7 @@ export function LenderView({
         <h3 className="mt-3 font-display text-xl font-bold text-water">
           {t(lang, "currentSeason")} {isNumber(risk?.season_year) ? risk.season_year : t(lang, "na")}
         </h3>
-        <p className="mt-2 text-sm leading-6">{risk?.explanations?.[lang] || t(lang, "na")}</p>
+        <p className="mt-2 text-sm leading-6">{risk?.explanations?.[shownLang(lang)] || t(lang, "na")}</p>
         <dl className="mt-3 space-y-1 text-sm">
           <div>
             <dt>{t(lang, "modelRow")}</dt>
@@ -391,11 +391,11 @@ function yearNote(year: number, row: BacktestRow | undefined, lang: Lang): strin
   const first = row.first_week_p_relief_at_least_0_5 ?? t(lang, "na");
   const total = showMm(row.season_total_mm, lang);
   if (year === 2020) {
-    return lang === "fil"
+    return filipinoEnabled && lang === "fil"
       ? `2020: umabot ang tantya sa 0.5 noong linggo ${first}, pero ${total} ang natapos na ulan, kaya walang relief. Maling alarma ito.`
       : `2020: the estimate reached 0.5 at week ${first}, but the season finished at ${total}, so there was no relief. That is a false alarm.`;
   }
-  return lang === "fil"
+  return filipinoEnabled && lang === "fil"
     ? `2017: ${total} ang natapos na ulan, mas mababa sa linya, kaya may relief. Umabot ang tantya sa 0.5 noong linggo ${first}. Ang nasukat na ulan ang nagpasya, hindi ang tantya.`
     : `2017: the season finished at ${total}, below the line, so relief applies. The estimate reached 0.5 at week ${first}. Measured rainfall decided it, not the estimate.`;
 }

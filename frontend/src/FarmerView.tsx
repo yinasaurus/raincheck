@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { previewSchedule } from "./api";
 import { AskSeason, WhatIfText } from "./ask";
 import { ChartSwitch } from "./charts";
-import { t, type Lang } from "./copy";
+import { filipinoEnabled, shownLang, t, type Lang } from "./copy";
 import { RainGauge, SeasonBar } from "./gauge";
 import { useReducedMotion } from "./motion";
 import {
@@ -194,7 +194,7 @@ export function FarmerView({
     }
   }
 
-  const explanation = withoutRawProbability(current?.explanations?.[lang] ?? "");
+  const explanation = withoutRawProbability(current?.explanations?.[shownLang(lang)] ?? "");
   const matchesReplay = observedRain !== null && Math.abs(rain - observedRain) < 0.051;
   const matchedRelief =
     matchesReplay && fired === true && reliefWindow.count > 0 && reliefWindow.percent !== null
@@ -283,7 +283,7 @@ export function FarmerView({
             />
             <div>
               <p className="text-sm text-muted">
-                {lang === "fil" ? `Sa ika-${week} na linggo` : `${t(lang, "asOf")} ${week}`}
+                {filipinoEnabled && lang === "fil" ? `Sa ika-${week} na linggo` : `${t(lang, "asOf")} ${week}`}
               </p>
               <p className="mt-3 text-sm text-muted">{t(lang, "rain")}</p>
               <p className="font-display text-5xl font-medium leading-none text-water">{showMm(current?.cumulative_rainfall_mm, lang)}</p>
@@ -297,7 +297,7 @@ export function FarmerView({
               <p className="mt-2 text-sm leading-6 text-muted">{explanation || t(lang, "na")}</p>
             </div>
           </div>
-          {lang === "en" ? <AskSeason season={demo.year} week={week} loanId={demo.loan?.id} /> : null}
+          {shownLang(lang) === "en" ? <AskSeason season={demo.year} week={week} loanId={demo.loan?.id} /> : null}
 
           <ChartSwitch
             lang={lang}
@@ -398,7 +398,7 @@ export function FarmerView({
             className="mt-2 min-h-11 w-full"
           />
         </label>
-        {lang === "en" ? <WhatIfText onPick={(millimetres) => void onRain(millimetres)} /> : null}
+        {shownLang(lang) === "en" ? <WhatIfText onPick={(millimetres) => void onRain(millimetres)} /> : null}
         <p className="mt-2 text-sm">
           {matchedRelief
             ? matchedRelief

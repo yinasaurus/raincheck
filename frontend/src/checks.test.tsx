@@ -7,6 +7,7 @@ import App from "./App";
 import { AnswerCaption, AskSeason } from "./ask";
 import { LenderView, sessionReliefToShow } from "./LenderView";
 import { labelBox, labelBoxesOverlap, TrendChart, type PlacedLabel } from "./charts";
+import { filipinoEnabled } from "./copy";
 import { en } from "./copy.en";
 import { fil } from "./copy.fil";
 import { FarmerView } from "./FarmerView";
@@ -48,6 +49,7 @@ describe("numbers", () => {
     expect(firstChanged(before, after)).toEqual({ month: 4, before: 470735, after: 329514 });
     expect(reducedWindow(after)).toEqual({ count: 3, percent: 30 });
     expect(reliefSentence("en", 3, 30)).toBe("Your next 3 payments are 30% lower.");
+    expect(reliefSentence("fil", 3, 30)).toBe("Your next 3 payments are 30% lower.");
   });
 });
 
@@ -151,10 +153,16 @@ describe("copy", () => {
   it("uses the same keys in English and Filipino", () => {
     expect(Object.keys(fil).sort()).toEqual(Object.keys(en).sort());
   });
+
+  it("keeps the Filipino draft and hides it until the flag is on", () => {
+    expect(filipinoEnabled).toBe(false);
+    expect(fil.pick).toBe("Pumili ng season");
+    expect(fil.farmer).toBe("Magsasaka");
+  });
 });
 
 describe("farmer view", () => {
-  it("shows the relief banner and keeps forbidden words out of English and Filipino", () => {
+  it("shows the relief banner in English and does not render the Filipino draft", () => {
     for (const lang of ["en", "fil"] as const) {
       const view = render(
         <>
@@ -162,9 +170,13 @@ describe("farmer view", () => {
           <LimitsPanel lang={lang} />
         </>,
       );
-      fireEvent.change(screen.getByRole("slider", { name: lang === "fil" ? "Linggo" : "Week" }), { target: { value: "21" } });
+      fireEvent.change(screen.getByRole("slider", { name: "Week" }), { target: { value: "21" } });
       const text = view.container.textContent ?? "";
-      expect(text).toMatch(lang === "fil" ? /30%/ : /Your next 3 payments are 30% lower/);
+      expect(text).toMatch(/Your next 3 payments are 30% lower/);
+      expect(text).not.toContain("Pumili");
+      expect(text).not.toContain("Magsasaka");
+      expect(text).not.toContain("Linggo");
+      expect(text).not.toContain("Payo lamang");
       expect(text).toMatch(/4,707\.35/);
       expect(text).toMatch(/3,295\.14/);
       expect(text).toMatch(/112,976\.34/);
@@ -194,22 +206,23 @@ describe("farmer view", () => {
     for (const lang of ["en", "fil"] as const) {
       const view = render(<FarmerView {...props(lang, true)} />);
       const root = within(view.container);
-      fireEvent.change(root.getByRole("slider", { name: lang === "fil" ? "Linggo" : "Week" }), { target: { value: "21" } });
+      fireEvent.change(root.getByRole("slider", { name: "Week" }), { target: { value: "21" } });
       const text = view.container.textContent ?? "";
-      expect(text).not.toContain(lang === "fil" ? "Awtomatikong tuntunin" : "Automatic rule");
+      expect(text).not.toContain("Automatic rule");
+      expect(text).not.toContain("Pumili");
       expect(text).not.toMatch(/\d\.\d{4}/);
-      expect(text).toContain(lang === "fil" ? "Tsansa ng relief" : "Chance of relief");
+      expect(text).toContain("Chance of relief");
       expect(root.queryByRole("heading", { name: /Latest season|Current season|Where this year stands|Pinakabagong season|Katayuan ng kasalukuyang/ })).toBeNull();
       const replay = view.container.querySelector("[data-testid='replay']");
       expect(replay).not.toBeNull();
       expect(view.container.innerHTML.indexOf("data-testid=\"replay\"")).toBeGreaterThan(-1);
-      expect(text.indexOf("2004")).toBeLessThan(text.indexOf(lang === "fil" ? "Subukan ang ibang kabuuang ulan" : "Try a different season total"));
-      const rainfall = root.getByRole("slider", { name: lang === "fil" ? "Kabuuang ulan sa katapusan ng season" : "End-of-season rainfall" }) as HTMLInputElement;
+      expect(text.indexOf("2004")).toBeLessThan(text.indexOf("Try a different season total"));
+      const rainfall = root.getByRole("slider", { name: "End-of-season rainfall" }) as HTMLInputElement;
       expect(rainfall.value).toBe("1243.9");
       const banner = root.getByTestId("season-banner").textContent ?? "";
       const whatIf = root.getByTestId("what-if").textContent ?? "";
-      expect(banner).toContain(lang === "fil" ? "30%" : "Your next 3 payments are 30% lower.");
-      expect(whatIf).toContain(lang === "fil" ? "30%" : "Your next 3 payments are 30% lower.");
+      expect(banner).toContain("Your next 3 payments are 30% lower.");
+      expect(whatIf).toContain("Your next 3 payments are 30% lower.");
       view.unmount();
     }
     expect(withoutRawProbability("The chance is 0.9600. Rainfall is 90.0% of normal.")).toBe("Rainfall is 90.0% of normal.");

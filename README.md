@@ -28,7 +28,7 @@ scripts/dev.sh has not been tested on macOS or Linux; scripts/dev.ps1 was tested
 
 ## Tests
 
-Leave the dev script running. From `backend/`: `python -m pytest`. From `frontend/`: `npm test`, then `npx playwright test`. From `contracts/`: `npx hardhat test`. Last full run (2 Dec 2026, wording amendment): pytest 143 passed, Vitest 14, Hardhat 37, Playwright 11, axe clean at 390 px and 1,280 px; counts can change.
+Leave the dev script running. From `backend/`: `python -m pytest`. From `frontend/`: `npm test`, then `npx playwright test`. From `contracts/`: `npx hardhat test`. The Playwright run stops whatever is listening on port 8000 (the API-down test), so restart the dev script afterwards. Last full run (2 Dec 2026, final polish): pytest 143 passed, Vitest 15, Hardhat 37, Playwright 11, axe clean at 390 px and 1,280 px; counts can change.
 
 ## Screenshots
 ![farmer mid-season](docs/screenshots/farmer-mid-1280.png) ![farmer 2004](docs/screenshots/farmer-2004-1280.png) ![farmer 2020](docs/screenshots/farmer-2020-1280.png) ![farmer answer](docs/screenshots/farmer-answer-1280.png) ![lender verify](docs/screenshots/lender-verify-1280.png) ![backtest](docs/screenshots/backtest-1280.png) ![harvest check](docs/screenshots/harvest-1280.png) ![trigger comparison](docs/screenshots/trigger-compare-1280.png) ![limits](docs/screenshots/limits-1280.png) ![API down](docs/screenshots/api-down-1280.png)
@@ -327,13 +327,17 @@ RPC       http://127.0.0.1:8545
 
 ## Screens
 
-Open `http://127.0.0.1:5173`. English and Filipino use the same dictionary keys. The Filipino file is marked for review by a native speaker.
+Open `http://127.0.0.1:5173`.
+
+## Localization
+
+Filipino strings exist as an unreviewed draft and are hidden until a native speaker reviews them. The English and Filipino dictionaries keep the same keys. Set `VITE_ENABLE_FILIPINO=true` to show the language toggle again.
 
 The farmer screen has the three replay seasons (2004, 2017, 2020), week-by-week playback, rainfall so far against the normal, the projected season total against the 1,363.0 mm line, and one chance of relief, marked advisory only. It does not show the automatic rule or a raw four-decimal probability. At the end of the replay it states whether the next payments are lower or whether there is no relief. The example loan is PHP 100,000. The slider labelled "Try a different season total (simulation)" starts at that season's final total, so 1,243.9 mm for 2004, and it resets when the season changes. At that total the result matches the banner. Moving it asks `GET /api/schedule/preview` what would change. "See the public record" opens the lender screen for that loan.
 
 The lender screen shows the loan terms and caps, the relief history, the transaction hash and the evidence hash with copy buttons, and Verify, which says Match or Mismatch. "The estimate advises, rainfall decides" includes the current season status, the model estimate, the rule score, and those values as decimals. It also shows the 26-season table, the rainfall trend with the payment line and the 10-year mean, and the model comparison. The note that only 3 of 26 seasons fell below the line sits on the table and again directly above the comparison.
 
-The limits panel is open on the first visit and one click away after that. It stays in farmer language in both screens. In English it starts with the one-crop scope: wet-season rice from June to October, and not coconut, fruit trees, the dry-season rice crop, or losses from typhoons, floods, pests, or disease. The Filipino file still holds that sentence as an unpublished draft. The rest of the list is unchanged: a public record cannot prove the weather report, weather at the map point is not the farm, local test chain only, the drought mark is a proxy and only 3 of 26 seasons ended below the line, estimates are weak before about week 12, a season total can miss a dry spell, drought only, and this is a prototype and not a regulated product.
+The limits panel is open on the first visit and one click away after that. It is English on both screens. It starts with the one-crop scope: wet-season rice from June to October, and not coconut, fruit trees, the dry-season rice crop, or losses from typhoons, floods, pests, or disease. The Filipino copy of that sentence stays in the dictionary and is not shown. The rest of the list is unchanged: a public record cannot prove the weather report, weather at the map point is not the farm, local test chain only, the drought mark is a proxy and only 3 of 26 seasons ended below the line, estimates are weak before about week 12, a season total can miss a dry spell, drought only, and this is a prototype and not a regulated product.
 
 Screenshots of ten states, at 390 px and 1,280 px, are in `docs/screenshots/`: farmer mid-season, farmer 2004, farmer 2020, the farmer answer, lender verify, the backtest table, the harvest-check card, the trigger-comparison card, the open limits panel, and the API-down screen.
 
@@ -436,7 +440,7 @@ The check lists its limits in plain language: the sample is small, and typhoons,
 
 ## Trigger designs we compared
 
-The rules were written in `docs/trigger_compare_plan.txt` and committed as `662daba` on 2 Dec 2026 at 10:00:47 +0800, before any of these counts were computed. The results were committed as `39da13b` on 2 Dec 2026 at 10:23:19 +0800. Added after results: the yield trigger's hit/miss counts are true by definition and are no longer reported as performance. The comparison is off-chain. It does not change the payment line, the oracle, the risk model, or a payment.
+The rules were written in `docs/trigger_compare_plan.txt` and committed as `662daba` on 2 Dec 2026 at 10:00:47 +0800, before any of these counts were computed. The results were committed as `39da13b` on 2 Dec 2026 at 10:23:19 +0800. The wording fix was committed as `df11950` on 2 Dec 2026 at 13:11:59 +0800. Added after results: the yield trigger's hit/miss counts are true by definition and are no longer reported as performance. The comparison is off-chain. It does not change the payment line, the oracle, the risk model, or a payment.
 
 The rainfall trigger is the existing rule: June to October rainfall strictly below 1,363.0 mm. Equal to the line does not fire. The yield trigger is a provincial wet-season palay yield at least 10% below its trend. The cut uses `<=`. The trend is a straight line fitted on prior years only, with at least 8 prior years, so the year being scored is not in the fit. Yields in the file start in 2001, so the first year with that trend is 2009. The counts use 2009 to 2025, 17 years. The -5% and -15% cuts change the fired set only. The loss label stays at -10% for every cut. A second trend, the full-sample line already used by the harvest check, is reported beside it.
 

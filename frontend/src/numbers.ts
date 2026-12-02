@@ -1,4 +1,4 @@
-import { t, type Lang } from "./copy";
+import { filipinoEnabled, t, type Lang } from "./copy";
 
 export interface PayRow {
   month: number;
@@ -82,7 +82,7 @@ export function reducedWindow(after: PayRow[]): { count: number; percent: number
 }
 
 export function reliefSentence(lang: Lang, count: number, percent: number): string {
-  if (lang === "fil") {
+  if (filipinoEnabled && lang === "fil") {
     return `Ang susunod na ${count} bayad ay ${percent}% na mas mababa.`;
   }
   return `Your next ${count} payments are ${percent}% lower.`;

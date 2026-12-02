@@ -25,21 +25,18 @@ test("the what-if slider asks for a preview and updates the result", async ({ pa
   await expect(page.getByTestId("what-if")).toContainText("4,707.35");
 });
 
-test("Filipino changes the farmer copy", async ({ page }) => {
+test("Filipino stays hidden until it is enabled", async ({ page }) => {
   await openFarmer(page);
-  await page.getByRole("button", { name: "Filipino" }).click();
-  await expect(page.getByRole("heading", { name: "Pumili ng season" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Magsasaka" })).toBeVisible();
-  await expect(page.getByRole("button", { name: /Patakbuhin ang season na ito/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Filipino" })).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Pumili ng season" })).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Pick a season" })).toBeVisible();
+  await expect(page.getByText("Crop: wet-season rice, June to October")).toBeVisible();
 });
 
 test("the limits panel hides and opens again", async ({ page }) => {
   await openFarmer(page);
   await expect(page.getByText("wet-season rice (June to October)")).toBeVisible();
   await expect(page.getByText("does not cover multi-year crops such as coconut")).toBeVisible();
-  await page.getByRole("button", { name: "Filipino" }).click();
-  await expect(page.getByText("wet-season rice (June to October)")).toHaveCount(0);
-  await page.getByRole("button", { name: "English" }).click();
   await expect(page.getByText("This is a prototype and a simulation.")).toBeVisible();
   await page.getByRole("button", { name: "Hide how it works" }).click();
   const opener = page.getByRole("button", { name: "How this works and its limits" });

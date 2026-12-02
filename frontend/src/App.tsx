@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { ApiError, getBacktest, getDemoYears, getRegion, getRisk, getValidation, runDemo } from "./api";
-import { t, type Lang } from "./copy";
+import { filipinoEnabled, shownLang, t, type Lang } from "./copy";
 import { FarmerView } from "./FarmerView";
 import { LenderView } from "./LenderView";
 import { LimitsPanel } from "./LimitsPanel";
@@ -65,7 +65,8 @@ export default function App() {
     }
   }
 
-  const place = region?.name && region?.crop ? `${region.name} · ${region.crop}` : t(lang, "na");
+  const language = shownLang(lang);
+  const place = region?.name && region?.crop ? `${region.name} · ${region.crop}` : t(language, "na");
   const paymentLine = backtest?.payment_line_mm ?? region?.trigger?.proposed_trigger_rainfall_mm ?? null;
   const seasonTotal = backtest?.rows?.find((row) => row.year === selectedYear)?.season_total_mm ?? null;
 
@@ -74,23 +75,25 @@ export default function App() {
       <header className="border-b border-line bg-panel">
         <div className="site-header mx-auto max-w-6xl px-4 py-4">
           <div className="site-brand">
-            <h1 className="font-display text-2xl font-bold text-water">{t(lang, "name")}</h1>
+            <h1 className="font-display text-2xl font-bold text-water">{t(language, "name")}</h1>
             <p className="text-sm text-muted">{place}</p>
           </div>
-          <div className="site-lang flex gap-2 rounded-xl border border-line p-1" role="group" aria-label={t(lang, "english")}>
-            <button type="button" onClick={() => setLang("en")} className={`min-h-11 rounded-xl px-3 text-sm ${lang === "en" ? "bg-ground" : ""}`}>
-              {t(lang, "english")}
-            </button>
-            <button type="button" onClick={() => setLang("fil")} className={`min-h-11 rounded-xl px-3 text-sm ${lang === "fil" ? "bg-ground" : ""}`}>
-              {t(lang, "filipino")}
-            </button>
-          </div>
-          <div className="site-audience flex gap-2 rounded-xl border border-line p-1" role="group" aria-label={t(lang, "farmer")}>
+          {filipinoEnabled ? (
+            <div className="site-lang flex gap-2 rounded-xl border border-line p-1" role="group" aria-label={t(language, "english")}>
+              <button type="button" onClick={() => setLang("en")} className={`min-h-11 rounded-xl px-3 text-sm ${language === "en" ? "bg-ground" : ""}`}>
+                {t(language, "english")}
+              </button>
+              <button type="button" onClick={() => setLang("fil")} className={`min-h-11 rounded-xl px-3 text-sm ${language === "fil" ? "bg-ground" : ""}`}>
+                {t(language, "filipino")}
+              </button>
+            </div>
+          ) : null}
+          <div className="site-audience flex gap-2 rounded-xl border border-line p-1" role="group" aria-label={t(language, "farmer")}>
             <button type="button" onClick={() => setAudience("farmer")} className={`min-h-11 rounded-xl px-3 text-sm ${audience === "farmer" ? "bg-water text-panel" : "text-ink"}`}>
-              {t(lang, "farmer")}
+              {t(language, "farmer")}
             </button>
             <button type="button" onClick={() => setAudience("lender")} className={`min-h-11 rounded-xl px-3 text-sm ${audience === "lender" ? "bg-water text-panel" : "text-ink"}`}>
-              {t(lang, "lender")}
+              {t(language, "lender")}
             </button>
           </div>
         </div>
@@ -99,18 +102,18 @@ export default function App() {
         <div className="min-w-0">
           {loadStatus === 0 || loadStatus === 503 ? (
             <p role="alert" className="mb-3 text-sm text-ink">
-              {t(lang, "down")}
+              {t(language, "down")}
             </p>
           ) : null}
           {loading ? (
-            <div aria-busy="true" aria-label={t(lang, "loading")} className="space-y-3">
+            <div aria-busy="true" aria-label={t(language, "loading")} className="space-y-3">
               <div className="h-24 animate-pulse rounded-2xl bg-line" />
               <div className="h-24 animate-pulse rounded-2xl bg-line" />
               <div className="h-24 animate-pulse rounded-2xl bg-line" />
             </div>
           ) : audience === "farmer" ? (
             <FarmerView
-              lang={lang}
+              lang={language}
               years={years}
               selectedYear={selectedYear}
               onSelect={setSelectedYear}
@@ -123,10 +126,10 @@ export default function App() {
               onOpenRecord={() => setAudience("lender")}
             />
           ) : (
-            <LenderView lang={lang} demo={demo} backtest={backtest} validation={validation} risk={risk} runStatus={runStatus} sessionRelief={sessionRelief} />
+            <LenderView lang={language} demo={demo} backtest={backtest} validation={validation} risk={risk} runStatus={runStatus} sessionRelief={sessionRelief} />
           )}
         </div>
-        <LimitsPanel lang={lang} />
+        <LimitsPanel lang={language} />
       </main>
     </div>
   );
