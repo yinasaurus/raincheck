@@ -62,26 +62,82 @@ function mm(value: number | null): string {
   return `${value.toLocaleString("en-US", { minimumFractionDigits: 1, maximumFractionDigits: 1 })} mm`;
 }
 
+const PERFORMANCE_NOTE_ID = "yield-loss-label-note";
+const PERFORMANCE_NOTE = "* n/a: this trigger defines the loss label, so these counts would be true by definition and are not a performance measure.";
+
+function definesLossLabel(counts: Counts): boolean {
+  const text = counts.performance ?? counts.miss_rate;
+  return typeof text === "string" && text.startsWith("n/a");
+}
+
+function countText(value: number | string | null | undefined): string {
+  if (value === null || value === undefined || value === "") return "not available";
+  return String(value);
+}
+
 function Summary({ title, counts, yieldTrigger }: { title: string; counts: Counts; yieldTrigger?: boolean }) {
-  const defined = counts.performance ?? (typeof counts.miss_rate === "string" && counts.miss_rate.startsWith("n/a") ? counts.miss_rate : null);
   return (
     <div>
       <h3 className="font-display text-lg font-bold text-water">{title}</h3>
       <ul className="mt-1 list-disc space-y-1 pl-5 text-sm leading-6">
         <li>Fired {counts.times_fired} {counts.times_fired === 1 ? "time" : "times"} ({counts.fire_rate ?? "not available"}).</li>
         {yieldTrigger ? null : <li>Loss years: {counts.loss_years}.</li>}
-        {yieldTrigger ? null : <li>Fired in a loss year: {counts.hits}.</li>}
-        {yieldTrigger ? null : <li>Loss year, did not fire: {counts.misses} ({counts.miss_rate ?? "not available"}).</li>}
-        {yieldTrigger ? null : <li>Fired in a year that was not a loss year: {counts.paid_without_loss}.</li>}
-        {yieldTrigger && defined ? (
-          <>
-            <li>Fired in a loss year: {defined}.</li>
-            <li>Loss year, did not fire: {defined}.</li>
-            <li>Fired in a year that was not a loss year: {defined}.</li>
-            <li>Miss rate: {defined}.</li>
-          </>
-        ) : null}
       </ul>
+    </div>
+  );
+}
+
+function PerformanceTable({ rainfall, yieldCounts }: { rainfall: Counts; yieldCounts: Counts }) {
+  const defined = definesLossLabel(yieldCounts);
+  const headers = ["Fired in a loss year", "Loss year, did not fire", "Fired in a year that was not a loss year", "Miss rate"];
+  const rainfallCells = [countText(rainfall.hits), countText(rainfall.misses), countText(rainfall.paid_without_loss), countText(rainfall.miss_rate)];
+  const yieldCells = defined
+    ? ["n/a*", "n/a*", "n/a*", "n/a*"]
+    : [countText(yieldCounts.hits), countText(yieldCounts.misses), countText(yieldCounts.paid_without_loss), countText(yieldCounts.miss_rate)];
+  return (
+    <div className="mt-4">
+      <div className="max-w-full overflow-x-auto" tabIndex={0} role="region" aria-label="Trigger performance counts" data-testid="trigger-counts-scroll">
+        <table className="w-full text-left text-sm" data-testid="trigger-counts">
+          <caption className="sr-only">Trigger performance counts</caption>
+          <thead>
+            <tr>
+              <th scope="col" className="whitespace-normal break-words py-1 pr-3 align-top font-bold">
+                <span className="sr-only">Trigger</span>
+              </th>
+              {headers.map((header) => (
+                <th key={header} scope="col" className="whitespace-normal break-words py-1 pr-3 align-top font-bold">
+                  {header}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            <tr className="border-t border-line">
+              <th scope="row" className="whitespace-normal break-words py-1 pr-3 align-top">Rainfall trigger</th>
+              {rainfallCells.map((cell, index) => (
+                <td key={headers[index]} className="whitespace-normal break-words py-1 pr-3 align-top">{cell}</td>
+              ))}
+            </tr>
+            <tr className="border-t border-line">
+              <th scope="row" className="whitespace-normal break-words py-1 pr-3 align-top">Yield trigger</th>
+              {yieldCells.map((cell, index) => (
+                <td
+                  key={headers[index]}
+                  className="whitespace-normal break-words py-1 pr-3 align-top"
+                  {...(defined ? { "aria-describedby": PERFORMANCE_NOTE_ID } : {})}
+                >
+                  {cell}
+                </td>
+              ))}
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      {defined ? (
+        <p id={PERFORMANCE_NOTE_ID} className="mt-2 text-sm leading-6">
+          {PERFORMANCE_NOTE}
+        </p>
+      ) : null}
     </div>
   );
 }
@@ -153,7 +209,7 @@ export function TriggerCompare() {
   const selected = rows.find((row) => row.year === year) ?? null;
 
   return (
-    <section className="rounded-2xl border border-line bg-panel p-4" data-testid="trigger-compare">
+    <section className="min-w-0 break-words rounded-2xl border border-line bg-panel p-4" data-testid="trigger-compare">
       <h2 className="font-display text-2xl font-bold text-water">Which trigger matches real losses? (simulation)</h2>
       <p className="mt-2 text-sm leading-6">{body?.label ?? "Exploration on the same data used to define the triggers. Not a validation. Not on-chain."}</p>
       {error ? <p role="alert" className="mt-2 text-sm">{error}</p> : null}
@@ -179,6 +235,7 @@ export function TriggerCompare() {
             <Summary title="Rainfall trigger" counts={body.summary.rainfall} />
             <Summary title="Yield trigger" counts={body.summary.yield} yieldTrigger />
           </div>
+          <PerformanceTable rainfall={body.summary.rainfall} yieldCounts={body.summary.yield} />
           <div className="mt-4 rounded-xl border border-line p-3" data-testid="trigger-reading">
             <h3 className="font-display text-lg font-bold text-water">What this shows and does not show</h3>
             <h4 className="mt-2 text-sm font-bold">Shows</h4>
@@ -203,34 +260,34 @@ export function TriggerCompare() {
             {asTable ? "View as list" : "View as table"}
           </button>
           {asTable ? (
-            <div className="mt-3 max-w-full overflow-x-auto" tabIndex={0}>
+            <div className="mt-3 max-w-full overflow-x-auto" tabIndex={0} role="region" aria-label="Seasons by trigger" data-testid="trigger-year-scroll">
               <table className="w-full text-left text-sm">
                 <thead>
                   <tr>
-                    <th className="py-1 pr-3"><button type="button" className="min-h-11" onClick={() => sort("year")}>Year</button></th>
-                    <th className="py-1 pr-3"><button type="button" className="min-h-11" onClick={() => sort("rainfall_mm")}>Rainfall</button></th>
-                    <th className="py-1 pr-3">Rainfall trigger</th>
-                    <th className="py-1 pr-3"><button type="button" className="min-h-11" onClick={() => sort("yield_deviation_pct")}>Yield deviation</button></th>
-                    <th className="py-1 pr-3">Yield trigger</th>
-                    <th className="py-1">Loss year</th>
+                    <th className="whitespace-normal break-words py-1 pr-3 align-top"><button type="button" className="min-h-11 whitespace-normal break-words text-left" onClick={() => sort("year")}>Year</button></th>
+                    <th className="whitespace-normal break-words py-1 pr-3 align-top"><button type="button" className="min-h-11 whitespace-normal break-words text-left" onClick={() => sort("rainfall_mm")}>Rainfall</button></th>
+                    <th className="whitespace-normal break-words py-1 pr-3 align-top">Rainfall trigger</th>
+                    <th className="whitespace-normal break-words py-1 pr-3 align-top"><button type="button" className="min-h-11 whitespace-normal break-words text-left" onClick={() => sort("yield_deviation_pct")}>Yield deviation</button></th>
+                    <th className="whitespace-normal break-words py-1 pr-3 align-top">Yield trigger</th>
+                    <th className="whitespace-normal break-words py-1 align-top">Loss year</th>
                   </tr>
                 </thead>
                 <tbody>
                   {rows.map((row) => (
                     <tr key={row.year} className="border-t border-line">
-                      <td className="py-1 pr-3">{row.year}</td>
-                      <td className="py-1 pr-3">{mm(row.rainfall_mm)}</td>
-                      <td className="py-1 pr-3">{yesNo(row.rainfall_fired)}</td>
-                      <td className="py-1 pr-3">{row.yield_deviation_pct === null ? "not available" : `${row.yield_deviation_pct}%`}</td>
-                      <td className="py-1 pr-3">{yesNo(row.yield_fired)}</td>
-                      <td className="py-1">{yesNo(row.loss_year)}</td>
+                      <td className="whitespace-normal break-words py-1 pr-3 align-top">{row.year}</td>
+                      <td className="whitespace-normal break-words py-1 pr-3 align-top">{mm(row.rainfall_mm)}</td>
+                      <td className="whitespace-normal break-words py-1 pr-3 align-top">{yesNo(row.rainfall_fired)}</td>
+                      <td className="whitespace-normal break-words py-1 pr-3 align-top">{row.yield_deviation_pct === null ? "not available" : `${row.yield_deviation_pct}%`}</td>
+                      <td className="whitespace-normal break-words py-1 pr-3 align-top">{yesNo(row.yield_fired)}</td>
+                      <td className="whitespace-normal break-words py-1 align-top">{yesNo(row.loss_year)}</td>
                     </tr>
                   ))}
                 </tbody>
               </table>
             </div>
           ) : (
-            <ul className="mt-3 space-y-2 text-sm leading-6">
+            <ul className="mt-3 space-y-2 break-words text-sm leading-6">
               {rows.map((row) => (
                 <li key={row.year} className="rounded-xl border border-line p-3">
                   <p className="font-bold">{row.year}</p>

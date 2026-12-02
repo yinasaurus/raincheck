@@ -153,6 +153,26 @@ test("axe finds no serious issues at 390 and 1280", async ({ page }) => {
   expect(found).toEqual([]);
 });
 
+test("lender text is not clipped at 375 and 1280", async ({ page }) => {
+  await openFarmer(page);
+  await page.getByRole("button", { name: "Lender and auditor" }).click();
+  const card = page.getByTestId("trigger-compare");
+  await expect(card.getByText("n/a*", { exact: true }).first()).toBeVisible({ timeout: 20000 });
+  const note = card.locator("#yield-loss-label-note");
+  await expect(note).toHaveText("* n/a: this trigger defines the loss label, so these counts would be true by definition and are not a performance measure.");
+  await expect(card.locator("td[aria-describedby='yield-loss-label-note']")).toHaveCount(4);
+  for (const width of [375, 1280]) {
+    await page.setViewportSize({ width, height: width === 375 ? 812 : 900 });
+    expect(await clippedText(page)).toEqual([]);
+  }
+  await card.getByRole("button", { name: "View as table" }).click();
+  await expect(card.getByTestId("trigger-year-scroll")).toBeVisible();
+  for (const width of [375, 1280]) {
+    await page.setViewportSize({ width, height: width === 375 ? 812 : 900 });
+    expect(await clippedText(page)).toEqual([]);
+  }
+});
+
 test("prefers-reduced-motion leaves no running animation", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await openFarmer(page);
@@ -167,6 +187,25 @@ test("prefers-reduced-motion leaves no running animation", async ({ page }) => {
   const scroll = await page.evaluate(() => getComputedStyle(document.documentElement).scrollBehavior);
   expect(scroll === "auto" || scroll === "").toBe(true);
 });
+
+async function clippedText(page: Page): Promise<string[]> {
+  return page.evaluate(() => {
+    const found: string[] = [];
+    for (const el of document.querySelectorAll<HTMLElement>("body *")) {
+      const style = getComputedStyle(el);
+      if (style.display === "none" || style.visibility === "hidden") continue;
+      const rect = el.getBoundingClientRect();
+      if (rect.width <= 1 || rect.height <= 1) continue;
+      const text = (el.innerText || "").replace(/\s+/g, " ").trim();
+      if (!text) continue;
+      const hidden = style.overflow === "hidden" || style.overflowX === "hidden" || style.overflowY === "hidden";
+      if (!hidden) continue;
+      if (el.scrollWidth > el.clientWidth + 1) found.push(`${el.tagName} ${text.slice(0, 80)}`);
+      if (found.length >= 8) break;
+    }
+    return found;
+  });
+}
 
 async function openFarmer(page: Page) {
   await page.goto("/");

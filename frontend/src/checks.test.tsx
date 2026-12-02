@@ -379,7 +379,21 @@ describe("trigger comparison", () => {
     expect(screen.getByText(compared.label)).toBeTruthy();
     expect(screen.getByTestId("trigger-reading").textContent).toContain("What this shows and does not show");
     expect(screen.getByTestId("trigger-reading").textContent).toContain("by definition");
-    expect(screen.getAllByText(/n\/a: this trigger defines the loss label/).length).toBe(4);
+    const marks = screen.getAllByText("n/a*");
+    expect(marks.length).toBe(4);
+    for (const mark of marks) {
+      expect(mark.closest("td")?.getAttribute("aria-describedby")).toBe("yield-loss-label-note");
+    }
+    expect(document.getElementById("yield-loss-label-note")?.textContent).toBe(
+      "* n/a: this trigger defines the loss label, so these counts would be true by definition and are not a performance measure.",
+    );
+    expect(screen.getByTestId("trigger-counts-scroll").tabIndex).toBe(0);
+    fireEvent.click(screen.getByRole("button", { name: "View as table" }));
+    const yearScroll = screen.getByTestId("trigger-year-scroll");
+    expect(yearScroll.tabIndex).toBe(0);
+    expect(yearScroll.className).toContain("overflow-x-auto");
+    expect(yearScroll.querySelector("td")?.className).toContain("break-words");
+    expect(yearScroll.textContent).not.toContain("ellipsis");
     expect(screen.getByTestId("trigger-compare").textContent).not.toMatch(/better|outperforms|validated|proves|supports|catches|accurate/);
     expect(screen.getAllByText("2001").length).toBeGreaterThan(0);
     expect(screen.getAllByText(/not available/).length).toBeGreaterThan(0);
