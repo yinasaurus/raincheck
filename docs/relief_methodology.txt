@@ -1,0 +1,51 @@
+Relief methodology
+Read from backend/chain/schedule.py and contracts/contracts/LoanRelief.sol. Each statement is marked IMPLEMENTED or NOT IMPLEMENTED. The schedule is computed off-chain. The contract stores the loan and the relief events. It does not store or check the installment amounts.
+
+Loan structure assumed
+
+[IMPLEMENTED] The repayment maths assume a monthly annuity. The monthly rate is annual_rate_bps / 10_000 / 12. The installment is balance * r / (1 - (1 + r) ** -n), rounded to the nearest cent. At a zero rate the installment is balance / n, also rounded to the nearest cent. Python's round is used, which rounds halves to the nearest even integer.
+[IMPLEMENTED] The example the demo creates is PHP 100,000 (10,000,000 cents), 12% APR (1,200 basis points), 24 monthly payments. Relief on that example, when the rainfall rule fires, is a REDUCTION of 3,000 basis points (30%) for 3 installments starting at installment 4. Those figures are the caller's inputs. schedule.py does not hard-code 100,000, 12%, 24 months, or installment 4.
+[IMPLEMENTED] The contract stores principal cents, annual rate in basis points, and term in months. It accepts any positive principal, any term of at least one month, and any annual rate up to 10,000 basis points. It does not assume 24 months or 12%.
+[NOT IMPLEMENTED] No other repayment shape is built. See "Not covered yet".
+
+REDUCTION
+
+[IMPLEMENTED] In schedule.py, REDUCTION value is a cut in basis points, from 1 to 10,000. The default window is the next 3 installments. A caller can pass a different window.
+[IMPLEMENTED] During the window, each installment is the standard payment times (10_000 - value) / 10_000, rounded to the nearest cent. Interest for the month is still round(balance * monthly rate). The unpaid part stays in the balance.
+[IMPLEMENTED] After the window, if installments remain, the remaining balance is re-amortised over those remaining installments. The number of paying installments does not change, so a reduction does not extend the term.
+[IMPLEMENTED] A 100% reduction pays 0 during its window. Interest is still charged, so the balance rises, and the later installments repay it. The term stays the same.
+
+DEFERRAL
+
+[IMPLEMENTED] In schedule.py, DEFERRAL value is a number of months, at least 1. Those installments are skipped: the payment is 0.
+[IMPLEMENTED] Interest for each skipped month is capitalised into the balance. The count of installments still to be paid does not fall during the skip, so the loan ends that many months later.
+[IMPLEMENTED] After the skip, the balance is re-amortised over the installments still to be paid.
+
+Rounding and the final installment
+
+[IMPLEMENTED] Interest each month is round(balance * monthly rate). The annuity installment is rounded. A reduced installment is rounded again from that already rounded standard payment.
+[IMPLEMENTED] The final paying installment is balance + that month's interest. It clears whatever balance is left, including cents left by earlier rounding. This rule is applied before the reduction cut, so a reduction that lands on the last paying installment does not reduce it.
+[IMPLEMENTED] A reduction window that starts inside the original term and runs past the last installment is allowed. The loan still ends when the remaining paying installments reach zero, and the last one clears the balance.
+
+Contract caps and one relief per season
+
+[IMPLEMENTED] In the contract, each loan stores maxReductionBps and maxDeferralMonths. A reduction is rejected when relief already used plus this relief would exceed maxReductionBps. A deferral is rejected the same way against maxDeferralMonths. The caps are cumulative across events, not per call.
+[IMPLEMENTED] createLoan rejects a max reduction above 10,000 basis points and a max deferral longer than the term.
+[IMPLEMENTED] applyRelief allows one relief event per season id on a loan. A second event with the same season id reverts with SeasonAlreadyRelieved.
+[IMPLEMENTED] The same evidence hash cannot be used twice on the same loan. Observed rainfall must be strictly below the loan's trigger. Equal to the trigger does not fire. Only the oracle can call applyRelief.
+[NOT IMPLEMENTED] schedule.py does not read those caps, the season id, the evidence hash, or the rainfall. It will build a schedule for a reduction or a deferral the contract would reject. The caps are enforced only when the oracle submits the event on-chain.
+
+Invariants
+
+[IMPLEMENTED] No forgiveness in the schedule. Skipped or reduced payments leave the unpaid amount, including interest, in the balance. The last paying installment clears it. The principal parts of the rows, including negative parts while interest is capitalised, sum to the amount borrowed, and the balance ends at zero.
+[IMPLEMENTED] Relief does not lower the total paid. Interest still runs, so the total paid after relief is the baseline total plus the extra interest. That difference is extra_cost_cents in the schedule summary.
+[IMPLEMENTED] In schedule.py, relief windows may not overlap. The next relief must start after the previous window ends. A relief must start on an installment from 1 through the original term.
+[IMPLEMENTED] The contract's one-relief-per-season rule is a separate invariant, keyed by season id rather than by installment number. Two events in one season are rejected on-chain even when their installment windows would not overlap. Two events in different seasons are allowed on-chain when each stays inside the cumulative caps, and the schedule will build them when their installment windows do not overlap.
+
+Not covered yet
+
+[NOT IMPLEMENTED] Other loan structures. A bullet repaid once at harvest is not built. An interest-only period followed by a balloon payment is not built. The only structure is the monthly annuity above.
+[NOT IMPLEMENTED] Severity-graded relief. The contract's trigger is binary: rainfall strictly below the line, or not. The relief size is the value the oracle submits. Nothing in the schedule or the contract scales that value by how far below the line the season finished.
+[NOT IMPLEMENTED] Caps tied to cash-flow capacity. The caps are the two numbers stored on the loan at creation. Nothing computes them from a farm's cash flow, a yield, or a season.
+[NOT IMPLEMENTED] Legal limits on capitalising interest. Deferral, and a reduction that pays less than the month's interest, both add unpaid interest to the balance. Whether a lender is allowed to capitalise that interest is unverified. No check for it exists in the schedule or the contract.
+[NOT IMPLEMENTED] Lender-side viability metrics. The schedule reports the extra interest caused by relief. It does not compute a debt-service cover, a lender rate of return, a loss given relief, or any other viability test. The contract records the cents a borrower or the oracle says were paid. It does not test whether the lender can carry the loan.
