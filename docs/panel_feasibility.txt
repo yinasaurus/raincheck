@@ -1,0 +1,179 @@
+Philippine rice-yield and weather panel: feasibility
+5 Dec 2026. Counts only. No model was fit. No pilot province is chosen.
+
+The only new file is this note. The yield tables and a province-boundary file were cached under backend/data/panel/raw/, which is gitignored. They are not for commit. Weather, typhoon tracks, soil, elevation, and the irrigation-service PDF were not downloaded.
+
+Sources used for the counts
+PSA OpenSTAT PxWeb, database DB/2E/CS, retrieved 5 Dec 2026.
+  0012E4EVCP0.px  Palay and Corn: Volume of Production in Metric Tons by Ecosystem/Croptype, Quarter, Semester, Region and Province, 1987-2026. Catalog updated 2026-10-29.
+  0022E4EAHC0.px  Palay and Corn: Area Harvested in Hectares, same dimensions and the same update time.
+  Both tables: 6 ecosystem/crop values, 109 geolocations, 40 years (1987-2026), 7 periods. 3 palay crops x 109 x 40 x 7 = 91,560 cells each. Downloaded in full.
+Province polygons: bendlikeabamboo/barangay-boundaries-repository release v2026.4.13.0, provinces.geojson, 82 provinces, validOn 2023-11-06. Used only to count shared borders. Not committed.
+Open-Meteo terms, pricing, and licence pages, read 5 Dec 2026. No archive request was sent.
+IBTrACS product page, read 5 Dec 2026. The track file was not downloaded.
+SoilGrids documentation, read 5 Dec 2026. The rasters were not downloaded.
+
+1. Yield data
+
+Tables that carry palay by province
+Production and harvested area are the two tables above. There is no yield table in this database. Yield in this note is production divided by harvested area, rounded to 0.01 tonnes per hectare, the same derivation as the committed Nueva Ecija file.
+Ecosystem/Croptype includes Irrigated Palay, Rainfed Palay, and Palay (the total). The irrigated/rainfed split is in both tables. It is harvested area and production of palay, not an irrigation-service inventory.
+Periods: Quarter 1, Quarter 2, Semester 1, Quarter 3, Quarter 4, Semester 2, Annual.
+Geolocations: 109 rows. One is the national total, 17 are regions, and 91 are indented as provinces. Of those 91, five are highly urbanized cities (Bacolod City, Butuan City, City of Davao, Puerto Princesa City, Zamboanga City) and four are footnote continuation rows (Negros Occidental a/, Negros Oriental b/, Siquijor b/, Sulu c/). That leaves 82 province labels, the same count as the 2023 boundary file.
+Other tables in the same folder are not a province yield panel: rice and corn stocks (national, and by region), fertilizer use by region for 2003-2025, other crops from 2010, and seasonally adjusted palay volume by quarter for 2016-2026 with no province dimension.
+
+Province-years and province-seasons, 2001-2025, all-palay
+Each of the 91 rows has 25 years, so 2,275 cells per period per crop.
+Semester 2: 2,077 cells have both a numeric production and a numeric area. 198 are a non-numeric marker. 49 of the 2,077 have harvested area recorded as 0, so yield is undefined. Yield is defined for 2,028 province-years.
+Semester 1: the same 2,077 numeric cells and 198 markers. 97 of the numeric cells have area 0, so yield is defined for 1,980 province-years.
+Annual: the same 2,077 / 198 split. 47 numeric cells have area 0.
+The two semesters together give 4,008 province-seasons with a defined all-palay yield in 2001-2025, and 4,154 province-seasons with numeric production and area including the zero-area cells.
+Quarters: 2,077 province-years have all four quarters numeric for all-palay production, 3 are partial, and 195 have none. The 198 incomplete quarter-years are the same cells as the semester markers. Where a semester and its two quarters are all numeric, the quarters add up to the semester within 1 tonne (0 mismatches in 4,154 checks).
+2026 is partial. The catalog date is 29 Oct 2026. Semester 2 and the annual total are missing markers for all 91 rows. Semester 1 and Quarter 1 are numeric for 87 rows and missing for 4. This note treats 2026 as outside the completeness window.
+
+Irrigated and rainfed
+The split is present for the same 2,077 province-years in semester 2, semester 1, and the annual total. Semester 2 has 97 zero-area cells for irrigated palay and 77 for rainfed palay.
+Where Palay, Irrigated Palay, and Rainfed Palay are all numeric, Palay equals the sum of the two ecosystems within 1 tonne. Production: 0 mismatches in 6,231 checks (semester 1, semester 2, and annual, 2001-2025). Harvested area, semester 2 only: 0 mismatches in 2,077 checks.
+
+Complete from 2001
+"Complete" here means a semester-2 all-palay yield (area greater than 0) in every year 2001-2025.
+72 of the 91 rows are complete on that definition.
+The table's published span starts in 1987, not in 2001. For 1987-2000, 1,064 of 1,274 province-years have a semester-2 yield. The early years are a thinner panel.
+Rows that are not complete for 2001-2025, and the years that are actually present:
+  Batanes: 2012-2025 (14 years).
+  Dinagat Islands: 2009-2025 (17 years).
+  Davao Occidental: 2019-2025 (7 years).
+  Davao de Oro (Compostela Valley): 2002-2025 (24 years, missing 2001).
+  Zamboanga Sibugay: 2002-2025 (24 years, missing 2001).
+  Maguindanao del Norte: 2024-2025 only.
+  Negros Occidental, Negros Oriental, Siquijor, Sulu: 2001-2023, then the row stops. A footnote row starts in 2024 for Negros Occidental, Negros Oriental, and Siquijor. The Sulu c/ row has no yield.
+  City of Davao and Zamboanga City: present in 2001-2020 and again in 2025, missing 2021-2024.
+  Bacolod City, Butuan City, Puerto Princesa City: no semester-2 yield in 2001-2025.
+  Maguindanao del Sur is numeric for every year 2001-2025. The 2023 boundary file splits Maguindanao into del Norte and del Sur. Whether the pre-split years in the "del Sur" row are the undivided province was not verified. That is a geography change, visible in the labels, and it is not documented in the API metadata.
+
+Definitions
+The metadata JSON for both tables contains the title and the variable lists. It has no survey-note field. This pass found no text saying the yield definition, the ecosystem definition, or the survey design changed. What did change is the set of geographic rows, as listed above. A change in PSA survey methodology between 1987 and 2026 was not verified.
+
+Terms
+The live terms page https://openstat.psa.gov.ph/Terms returned HTTP 403 on 5 Dec 2026, the same result recorded on 25 Nov 2026. The quotation below is the text already saved in docs/panel_data_sources.txt from that official page, not a fresh download today.
+"The statistical tables (or datasets) including documents (collectively as material) on this site are classified under Open Data with Creative Commons Attribution License (cc-by). This means that you are free to share (copy and redistribute) the material in any medium or format; remix, transform and build upon the material without any restrictions other than proper source attribution: 1. Attribution — you must give appropriate credit by acknowledging the Philippine Statistics Authority (PSA) or the source agency as indicated in the datasets, provide a link to this page, and indicate if changes were made. 2. No additional restrictions — you may not apply legal terms or technological measures that legally restrict others from doing anything the license permits."
+The saved note also says the page points to https://creativecommons.org/licenses/by/4.0/legalcode and that the material is provided as-is and as-available. Yield is a derived field (production divided by area, rounded to 0.01). That change has to be stated with the attribution.
+
+2. Weather
+
+No weather was requested. The call count below is the published Open-Meteo rule applied to a date span. It is not a billed response from the API.
+
+Panel size used for the count: one centroid per current province polygon, 82 provinces. One variable, daily precipitation. Two designs:
+  Full years, one request per province, 2001-01-01 through 2025-12-31 inclusive. That is 25 years and 6 leap days, 9,131 days. The pricing page says a request longer than two weeks is more than one call, and that 4 weeks with 15 variables counts as 3.0 calls, which is (days/14) times (variables/10). For 1 variable and 9,131 days the weight is 9,131/14/10 = 65.22 calls per province. For 82 provinces that is about 5,350 calls, sent as 82 HTTP requests.
+  June-October only, one request per province-season. Each season is 153 days. Weight is 153/14/10 = 1.09 calls. 82 provinces x 25 seasons = 2,050 HTTP requests and about 2,240 calls.
+
+Free tier, from the terms and pricing pages on 5 Dec 2026:
+  Less than 10,000 API calls per day, 5,000 per hour, and 600 per minute.
+  Monthly limit on the free tier: 300,000 calls per month.
+  Either design fits in a day and in a month. The full-year design is about 5,350 calls, which is over the 5,000-per-hour cap, so it needs two hours (about 76 provinces in the first hour). The season design fits in one hour if the HTTP rate stays under 600 per minute.
+  Free access is non-commercial. The page's examples of non-commercial use include private or non-profit sites without subscriptions or advertising, personal use, public research at public institutions, educational content, and voluntary donations. A product with a subscription or advertising, or commercial research, needs a paid plan.
+  Data licence is CC BY 4.0: credit, a link to the licence, and a note of changes. The licence page asks for a credit of the form "Weather data by Open-Meteo.com" linking to https://open-meteo.com/.
+  The server source code is AGPL-3.0. That licence is for the code, not for the weather data.
+  Historical Weather API is on the free tier. On a paid plan, historical data requires the Professional plan or higher. The Standard plan does not include it.
+
+A centroid is a crude proxy for farm weather. One point stands in for the whole province. The archive grid is coarse relative to a farm, and a province contains coasts, mountains, and both irrigated and rainfed fields. A rainfall total at that point can miss a dry farm in a wet province and the reverse. It is usable as a province-level index. It is not farm weather.
+
+3. Other factors
+None of these files were downloaded.
+
+(a) Irrigation
+The PSA tables already give irrigated and rainfed palay harvested area by province, quarter, semester, and year, for the cells counted above. Joining that split to the yield panel is a column on the same keys. It measures harvested area of each ecosystem, not the stock of irrigation systems, and a wet year can change harvested area even when the canals did not change.
+A separate NIA "Status of Irrigation Development" PDF for calendar year 2024 was identified in this assessment and was not opened. Its licence, and whether every province is listed, were not verified from the file. It would be one inventory year of service area, not a 2001-2025 panel. FAO AQUASTAT publishes a global irrigated-area grid; it was not opened. Effort if either is added later: a few hours to transcribe one NIA year, or a zonal average of a grid onto province polygons.
+
+(b) Typhoon exposure
+IBTrACS is the public track archive. Product page read 5 Dec 2026: version v04r01, updated weekly, basins include WP (Western Pacific), formats include CSV and shapefile. The page says usage follows the World Data Center for Meteorology, which provides full and open access, and that WMO Resolution 40 is the guide for commercial use. It asks for both the BAMS paper and the dataset citation. The track file was not downloaded, so storm counts were not computed.
+Granularity is the storm track, not the province. Joining it means intersecting tracks with province polygons and choosing a distance and a season window. That is a GIS job, on the order of one to two days, and the distance rule would have to be written down before any province is scored.
+
+(c) Soil and elevation
+SoilGrids (ISRIC), read 5 Dec 2026: 250 meter grids, CC BY 4.0. The documented properties include pH, organic carbon, bulk density, coarse fragments, sand, silt, clay, and cation exchange capacity, at standard depths. A join is a zonal mean of a raster to the province polygon. The grids were not downloaded. Effort is a day once the polygons are in hand, plus storage.
+Elevation: SRTM and the Copernicus DEM are the public candidates for a provincial mean elevation. Their licence pages were not opened in this pass, so no elevation licence is quoted here. A single Open-Meteo elevation at the centroid would be one number per point and a worse proxy than a zonal mean. Not downloaded.
+
+4. Pilot-region criteria
+Written here before the pass list. The thresholds were not moved after the list was known. No province is preferred.
+
+(a) Semester 2, all-palay yield. A series passes if it has no internal gap and at least 20 years with numeric production and harvested area greater than 0, inside 2001-2025. City labels and footnote continuation rows (a/, b/, c/) are excluded. Separately, the note records whether the series contains every year 2001-2025. 2026 is outside this window.
+(b) High rainfed share means the mean, over the years that pass (a), of rainfed harvested area divided by all-palay harvested area is at least 0.50. A series with no split fails (b).
+(c) At least four provinces that share a land boundary, and a similar climate. Land boundary is mechanical: two provinces are neighbors when a vertex of one falls in the same or an adjacent 0.02-degree cell of the other, on the cached 82-province file. Similar climate was not scored, because no climate classification was joined.
+(d) Reasonable typhoon-exposure variation. Not scored. The track archive was not downloaded.
+
+Application
+(a) 78 province series pass. 72 of them contain every year 2001-2025. The six that pass the 20-year rule and do not cover every year are Davao de Oro (2002-2025), Zamboanga Sibugay (2002-2025), Negros Occidental (2001-2023), Negros Oriental (2001-2023), Siquijor (2001-2023), and Sulu (2001-2023).
+(b) 20 of those 78 have a mean rainfed share of at least 0.50. Listed in descending share. "Full" means every year 2001-2025. Evaluated seasons and loss seasons use the rule in section 5.
+
+  Tawi-Tawi                 25 years  full   share 1.0000   evaluated 17  losses 3
+  Sulu                      23 years  ends 2023  share 0.9745   evaluated 15  losses 7
+  Samar                     25 years  full   share 0.8889   evaluated 17  losses 0
+  Northern Samar            25 years  full   share 0.8688   evaluated 17  losses 11
+  Masbate                   25 years  full   share 0.8411   evaluated 17  losses 9
+  Guimaras                  25 years  full   share 0.8251   evaluated 17  losses 1
+  Lanao del Sur             25 years  full   share 0.7809   evaluated 17  losses 3
+  Maguindanao del Sur       25 years  full   share 0.7481   evaluated 17  losses 7
+  Capiz                     25 years  full   share 0.7358   evaluated 17  losses 0
+  Eastern Samar             25 years  full   share 0.6916   evaluated 17  losses 10
+  Marinduque                25 years  full   share 0.6078   evaluated 17  losses 0
+  Zamboanga Sibugay         24 years  from 2002  share 0.6040   evaluated 16  losses 4
+  Zamboanga del Norte       25 years  full   share 0.5940   evaluated 17  losses 6
+  Iloilo                    25 years  full   share 0.5744   evaluated 17  losses 1
+  Catanduanes               25 years  full   share 0.5197   evaluated 17  losses 6
+  Bohol                     25 years  full   share 0.5144   evaluated 17  losses 9
+  Romblon                   25 years  full   share 0.5141   evaluated 17  losses 2
+  Palawan                   25 years  full   share 0.5090   evaluated 17  losses 0
+  Aklan                     25 years  full   share 0.5080   evaluated 17  losses 7
+  Antique                   25 years  full   share 0.5043   evaluated 17  losses 1
+
+Tawi-Tawi's share is 1.00 because irrigated harvested area averages to zero in this extract. That was not investigated.
+(c) Neighbor count, among the 20, using the 0.02-degree rule. Climate is not included.
+  Lanao del Sur has 4 neighbors: Bukidnon, Cotabato, Lanao del Norte, Maguindanao del Norte. None of the four pass (b).
+  Maguindanao del Sur has 4 neighbors: Cotabato, Maguindanao del Norte, South Cotabato, Sultan Kudarat. None of the four pass (b). The yield row may not match the post-split polygon in the early years. See section 1.
+  Every other province in the list of 20 has 3 or fewer land neighbors. The Western Visayas group (Aklan, Antique, Capiz, Iloilo, Guimaras) connects to at most 3 of each other. Samar connects to Eastern Samar, Northern Samar, and Leyte.
+  Checked and not linked at this cell size: Samar-Masbate, Northern Samar-Sorsogon, Sulu-Tawi-Tawi, Guimaras-Negros Occidental. The cell rule can still miss a border or join a very narrow gap. It is not a cadastral check.
+  Similar climate: not applied. So (c) is only partly applied.
+(d) Not applied.
+
+No province passes all four criteria. The parts that were scored give two provinces with (a), (b), and four land neighbors: Lanao del Sur and Maguindanao del Sur. Climate similarity and typhoon variation are unscored for both. This is a list, not a choice.
+
+5. Size and power
+
+The loss rule is the one already used in the trigger comparison. Trend fitted on prior years only, minimum 8 prior years, expected yield = slope x year + intercept, deviation = round((actual / expected - 1) x 100). A loss season is a deviation of -10 or lower. A missing yield or a non-positive trend is not a loss and is not scored. The first scored year of a series that starts in 2001 is 2009. No model, no rainfall rule, and no significance test was computed. At this cut a yield trigger and the loss label are the same rule, so these counts are a description of the label. They are not a performance measure.
+
+On the 78 series that pass (a): 1,316 evaluated province-seasons, 268 loss seasons (about 20%).
+On the 20 series that also pass (b): 337 evaluated province-seasons, 87 loss seasons (about 26%).
+As a check of the code path, Nueva Ecija (rainfed share 0.18, so it fails (b)) returns the five loss years already recorded: 2009, 2010, 2011, 2015, 2016, out of 17 evaluated seasons.
+
+The 268 seasons are not 268 independent trials. Losses pile up in the same calendar years. Among non-city rows, the count of loss provinces in one year runs from 6 in 2013 to 32 in 2009, and 2025 has 23. The scored window is 17 years (2009-2025). A held-out block of years would be a handful of seasons, shared across neighboring provinces.
+
+A pre-registered machine-learning study is not feasible on this panel. The flexible part of a model would be fit and judged on the same small set of years. Pooling provinces raises the row count and does not create new years. A later comparison of a few simple rainfall rules could be described on these rows, with the dependence stated, and it would still be a small sample. That is a different study from a machine-learning test, and this note does not start it.
+
+6. Decision
+
+NO-GO for a pre-registered machine-learning study of a yield or weather trigger on this panel.
+
+Hours if the yield panel is only cleaned and described, which is not a reason to start the ML study:
+  Data collection: the two PSA tables are already cached (about 1 hour of retrieval). Weather at 82 centroids, paced inside the free-tier caps: about 6 hours of scripting and checks. Typhoon, soil, elevation, and the NIA PDF were left undone; adding all four is about 24 to 40 hours and was not started.
+  Cleaning: about 12 hours. Geography breaks, city rows, zero area, the partial 2026 year, and the name match to polygons.
+  Plan: about 6 hours, and it would have to be committed before any new result.
+  Analysis of the same expanding-window counts on the panel: about 10 hours. Fitting a model is not included, because section 5 says that study is not feasible.
+
+Main risks
+  Province-seasons move together. Treating 1,316 rows as the sample overstates what a test can show.
+  A centroid rainfall total is a crude stand-in for farm weather.
+  Semester 2 is the July-December harvest. A June-October rainfall total is a different calendar.
+  Several province rows change geography (Maguindanao, Negros, Siquijor, Sulu, Davao Occidental, Dinagat Islands, and the city rows). A 2001-2025 "province" is not always the same area.
+  The free Open-Meteo tier is non-commercial, and historical data on a paid plan starts at Professional.
+  The -10% loss label is the yield trigger. Counting those seasons does not test that trigger.
+
+What could not be verified
+  The live OpenSTAT terms page (HTTP 403). The quotation is the text saved on 25 Nov 2026.
+  Any change in survey methodology. The API metadata has no notes.
+  Whether Maguindanao del Sur before the split is the undivided province, and what the a/, b/, and c/ rows refer to.
+  Climate similarity, and typhoon exposure. Neither layer was joined.
+  The NIA PDF and the elevation-data licences. Those pages were not opened.
+  The Open-Meteo call weights. They are the published formula applied to a day count, not a bill from the API.
+  The 0.02-degree neighbor rule is a vertex-cell test, not a legal boundary.
+
+Stop.
