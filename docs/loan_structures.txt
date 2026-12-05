@@ -1,0 +1,65 @@
+Loan structures named in public program documents
+Read on 5 Dec 2026. This is a paraphrase for the project record. It is not legal advice. It does not say that any program is open today, and it does not say that the terms below are the terms a lender would offer now. Every sentence is marked FROM SOURCE, with the page that was opened and the date printed on it or in its URL, or UNVERIFIED.
+
+Pages that were opened
+- ERCA-RCEF credit brochure, https://www.philrice.gov.ph/wp-content/uploads/2020/08/RCEF-Credit-Program.pdf. The URL path is August 2020. The extracted text does not print a publication date. FROM SOURCE below uses that file.
+- ACEF lending brochure, https://acef.da.gov.ph/wp-content/uploads/2023/06/ACEF-Lending-Program-Brochure.pdf. The URL path is June 2023. The brochure prints the code ACEF Lending Program_ENG_FA012122 and does not print a calendar date. FROM SOURCE below uses that file.
+- ACPC profile of agri-credit programs, https://acpc.gov.ph/wp-content/uploads/2020/08/Profile-of-Existing-Agri-Credit-Programs-.pdf. The document title says the profile is as of 31 Dec 2019. The URL path is August 2020. Only rows whose columns stayed in order in the text extract are used. Other rows in that PDF were not used, because the columns did not stay paired.
+- BSP Circular No. 1221, Series of 2025, the PDF at https://www.grantthornton.com.ph/globalassets/_markets_/phl/media/revamp/technical-alerts/pdf-files/bsp-circular-no.-1221-series-of-2025.pdf. The circular says the Monetary Board approved it in Resolution No. 1024 dated 16 Oct 2025. It amends Section 1151 of the Manual of Regulations for Banks.
+
+Pages that could not be opened
+- LANDBANK AGRISENSO Plus, https://www.landbank.com/loans/agricultural-lending-programs/agriculture-and-fisheries/AGRISENSO-Plus-Lending-Program. One fetch returned HTTP 500. A direct request returned HTTP 404. No AGRISENSO terms are stated below.
+- LANDBANK Palay ng Lalawigan, https://www.landbank.com/loans/loans-to-farmers-fishers/for-farmers/palay-ng-lalawigan. The response was a bot-check page, not the loan page. No Palay ng Lalawigan terms are stated below.
+
+1. Catalog
+
+Seasonal production credit, ERCA-RCEF. FROM SOURCE, PhilRice ERCA-RCEF brochure, URL path August 2020. The brochure describes lending to small palay farmers by LANDBANK and DBP. A direct loan for production, or for machinery and equipment, is fixed at 2% a year. The worked example is a farmer who borrows P50,000 and pays after 4 months, with interest stated as P334, so P50,334 in all. The loanable amount is up to 90% of project cost. The same page's other example is a hectare that costs P55,000 to produce, of which up to P50,000 can be borrowed. Production credit is a two-year loan line, drawn on a 180-day promissory note. A grace period may be granted from the project's cash flow. Collateral may or may not be required. For a production loan the brochure says collateral may not be required, and the farmer or cooperative may assign Philippine Crop Insurance Corporation claim proceeds to the bank. Cooperatives that on-lend are charged 0% if the rate they pass on is not above 6% a year.
+
+Equipment and facilities, same ERCA-RCEF brochure. FROM SOURCE, same URL and path date. Machinery and equipment for a farmer are also at 2% a year, up to 90% of cost, with the buyer's equity as the rest. The machine is collateral by chattel mortgage, and insurance proceeds are endorsed to the bank. Fixed assets bolted down also involve the land. Maturity for a fixed asset follows cash flow and is not longer than the asset's economic life. This is not described as a 24-month monthly annuity.
+
+ACEF direct and on-lending. FROM SOURCE, ACEF brochure, URL path June 2023. Direct lending is a short-term loan and a term loan. On-lending is relending. The term follows the commodity's gestation. A fixed asset follows cash flow and is not longer than the asset's economic life. Direct lending is 2% a year. On-lending is 0% if the pass-on rate is not more than 6% a year. Direct loans may cover up to 90% of project cost, with ceilings of P1 million for an individual farmer or fisher and P5 million for a project loan to a cooperative, association, or micro or small enterprise. Security for an individual's production loan is described as a combination of assigned insurance proceeds, if any, and assigned expected produce. A fixed asset may use a chattel mortgage, assigned produce, assigned insurance, and a real estate mortgage for a facility. The brochure does not describe a 12% monthly annuity.
+
+Other rows that stayed readable in the ACPC profile as of 31 Dec 2019. FROM SOURCE, that PDF.
+- Production Loan Easy Access (PLEA), started 2017. Production credit for rice, corn, fisheries, livestock, and poultry up to PHP 50,000, and high-value commercial crops up to PHP 150,000. Maturity from 2 to 10 years depending on the commodity. No collateral in that cell. Interest 6% a year, also written as 0.5% a month, not deducted in advance. Delivered through conduits.
+- Survival and Recovery (SURE), started 2017. For farms in areas under a state of calamity. Survival assistance P5,000 and recovery assistance P20,000. Maturity set by the conduit from the project's gestation and the borrower's capacity, and not beyond 3 years. No collateral in that cell. Zero interest.
+- Capital Loan Easy Access, started 2019. Working capital for trading, marketing, and processing, up to P5 million. Amortized on cash flow for up to 5 years. No collateral in that cell. 6% a year on a diminishing balance.
+- Expanded Rice Credit Assistance under RCEF, started 2019, fund managers LANDBANK and DBP. The profile repeats a two-year palay line drawn on 180-day notes, direct lending at 2% a year, on-lending at 0% with a pass-on cap of 6% a year, and a direct ceiling of up to 90% of project cost. Collateral cell in that row reads none. This is the same family as the brochure above, not a second set of numbers.
+
+2. Where the project's two examples sit
+
+The v1 example is a 24-month monthly annuity at 12% a year, with a 30% cut to three payments when rainfall is under the line. That shape is not the structure in the documents opened here. FROM SOURCE, the ERCA-RCEF and ACEF direct rates that were read are 2% a year, not 12%. PLEA's readable rate is 6% a year. Production maturity in the ERCA-RCEF brochure is a two-year line of 180-day notes, not 24 monthly instalments. ACEF's term follows gestation or the life of a fixed asset. None of the opened pages describes relief as a pre-agreed 30% cut to three monthly payments. The v1 annuity remains the live demo. These program documents do not supply its 12% or its 24-month schedule.
+
+The v2 default is a seasonal lump sum with a tiered maturity extension, simple interest, and a fixed three-month cap. The nearest source illustration is the ERCA-RCEF example of P50,000 paid after 4 months at 2% a year. FROM SOURCE, that brochure states the interest as P334. The project's half-even rule on the same inputs is PHP 333.33. The difference is under one peso, and the project keeps 333.33. The same brochure does not set a 4-month term as the program rule. It sets a two-year line and a 180-day note, and it says a grace period may follow cash flow. It does not set tiers at 5% and 10% of a rainfall shortfall, and it does not set a three-month cap. Those tiers and that cap stay DESIGN CHOICES in docs/v2_decisions.txt. They were not fitted, and they are not in the demo.
+
+The phrase "2 to 4% a year" is still UNVERIFIED as a band. The opened sources state 2% for the direct farmer loans above, a 6% pass-on cap, 6% on PLEA and on the capital loan, and 0% on SURE and on qualifying on-lending. They do not state a 2-to-4 range.
+
+3. Regulatory context
+
+Primary text. FROM SOURCE, BSP Circular No. 1221, Series of 2025, Monetary Board Resolution No. 1024 dated 16 Oct 2025, the PDF linked above. It is a circular amending the Manual of Regulations for Banks. It is not a draft. It speaks to banks. Banks may grant borrowers in a declared calamity area a temporary grace period of up to six months on loans that were current before the calamity. The bank and the borrower agree the terms, and they may agree a shorter grace. During that grace, the circular says no interest on interest, penalties, fees, or other charges are imposed. Banks are encouraged to defer agricultural loans that were current. For borrowers in crop production, deferment runs from six to twelve months, and a longer deferment may be granted case by case. The same no-interest-on-interest, penalties, fees, or other charges rule is stated for the deferment. Fisheries and livestock may use the same kind of basis. Banks may exclude affected loans from past-due and non-performing ratios for one year from the calamity, and for agricultural loans that exclusion may run longer, in line with the deferment. Classified loans that take the grace or a restructuring keep their classification until the borrower shows at least six consecutive payments or otherwise meets the upgrade test. Banks may ask to book credit-loss allowance over up to three years, with BSP approval. The counting rules for missed days are written out for thrift, rural, and cooperative banks. This circular was read as the primary text. It does not, in the pages read, say that a non-bank, a cooperative acting on its own, or an informal lender must follow it.
+
+News, not primary. These articles were opened. They are not a substitute for the circular or for a resolution.
+- Philstar, 27 Oct 2025, https://www.philstar.com/business/2025/10/27/2482726/bsp-expands-calamity-relief-banks-borrowers. It reports Circular 1221 as approved, including a grace of up to six months, no interest on interest, penalties, fees, or other charges during the grace, and agricultural deferment of six to twelve months with possible extensions. Treat it as a report of the circular, not as the circular.
+- Daily Guardian, 29 Oct 2025, https://www.dailyguardian.com.ph/blog/bsp-expands-calamity-relief-for-banks-and-borrowers. It also reports Circular 1221, a grace of up to six months, agricultural deferment of up to twelve months, and no additional charges during deferment. Same limit: it is a news report.
+- BusinessWorld, 16 Apr 2026, https://www.bworldonline.com/banking-finance/2026/04/16/743179/bsp-approves-relief-measures-for-banks-borrowers-amid-war-shock/. This article is not about Circular 1221. It reports Monetary Board Resolution No. 296 dated 8 Apr 2026, tied to an energy emergency, and it describes grace of up to six months, agricultural deferment of up to a year, and exclusion from past-due and non-performing classification for up to a year. The resolution itself was not opened. The article is not a final regulatory text.
+- Manila Bulletin, 6 Apr 2026, https://mb.com.ph/2026/04/06/bsp-moves-to-freeze-loan-penalties-for-calamity-victims. This article describes a draft circular for non-bank financial institutions, with a comment deadline of 10 Apr 2026. It is a news report of a draft, not a final rule. It says the draft would let those institutions give a grace of up to six months without interest on interest or late penalties, and a longer grace for agricultural loans. The draft text was not opened.
+
+4. UNVERIFIED, for a legal check
+
+This list is not a legal conclusion.
+- Whether Circular 1221 applies to a contractual, pre-agreed rainfall relief that is not a response to a declared calamity. UNVERIFIED.
+- Whether a cooperative or a non-bank lender is covered by the bank circular. The circular that was opened amends the Manual of Regulations for Banks. The non-bank item above is a news report of a draft. UNVERIFIED.
+- Whether simple interest for an extension, or interest capitalised in the live annuity's deferral, is allowed. UNVERIFIED.
+- What must be disclosed when a loan's maturity or payment changes. UNVERIFIED.
+- Informal lenders and microfinance. Not covered by the pages that were opened. UNVERIFIED.
+- The legal weight of an electronic rainfall record or an on-chain relief event. UNVERIFIED.
+
+5. Questions for a lender or a cooperative
+
+- For a palay production loan today, is the note a single payment at harvest, a 180-day note inside a longer line, or a monthly instalment, and what rate and fee are actually offered?
+- Is the share of cost financed still up to 90%, and what budget per hectare is used?
+- Is crop insurance assigned, and is other collateral required for a small production loan?
+- If a season fails, do you extend maturity, cut a payment, or both, and is that written into the note before the season?
+- Who is allowed to grant a calamity grace: the bank only, or also the cooperative that on-lent?
+- If maturity is extended, is the extra charge simple interest on the principal only, and are penalties and fees waived?
+- What disclosure does the borrower sign when the due date moves?
+- Would a rainfall total from one weather grid, or a hash of that file, be acceptable evidence, or do you require a disaster declaration and a farm visit?
