@@ -33,7 +33,7 @@ Leave the dev script running. From `backend/`: `python -m pytest`. From `fronten
 ## Screenshots
 ![farmer mid-season](docs/screenshots/farmer-mid-1280.png) ![farmer 2004](docs/screenshots/farmer-2004-1280.png) ![farmer 2020](docs/screenshots/farmer-2020-1280.png) ![farmer answer](docs/screenshots/farmer-answer-1280.png) ![lender verify](docs/screenshots/lender-verify-1280.png) ![backtest](docs/screenshots/backtest-1280.png) ![harvest check](docs/screenshots/harvest-1280.png) ![trigger comparison](docs/screenshots/trigger-compare-1280.png) ![limits](docs/screenshots/limits-1280.png) ![API down](docs/screenshots/api-down-1280.png)
 ## Open these first
-`README.md`, `frontend/src/copy.en.ts`, `backend/app/assistant.py`, `docs/panel_study.txt`, `docs/relief_methodology.txt`, `contracts/contracts/LoanRelief.sol`.
+`README.md`, `frontend/src/copy.en.ts`, `backend/app/assistant.py`, `docs/panel_study.txt`, `docs/relief_methodology.txt`, `docs/v2_decisions.txt`, `contracts/contracts/LoanRelief.sol`.
 ## AI disclosure
 Built with AI coding assistants. The optional assistant layer can use the Gemini API; this build runs without a key and answers from fixed rules.
 ## Team
