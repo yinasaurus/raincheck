@@ -1,0 +1,59 @@
+Relief methodology, v2 policy module
+Read from backend/policy/bullet.py and backend/policy/config.py. Each statement is marked IMPLEMENTED or NOT IMPLEMENTED. This module is not imported by the demo, the oracle, the contract, or backend/chain/schedule.py. docs/relief_methodology.txt describes the live annuity and is unchanged.
+
+Money
+
+[IMPLEMENTED] Amounts are integer cents. Simple interest is one product, principal cents times annual_rate_bps times months, divided by 120,000. _round_half_even in backend/policy/bullet.py rounds that product once, to the nearest cent, and an exact half rounds to the even integer. A second call for a different month count is a separate product. Adding the rounded term interest to the rounded extension interest can differ by one cent from the single product for term plus extension.
+
+[IMPLEMENTED] simple_interest_cents returns 0 when the principal, the rate, or the months are 0. Negative principal, rate, or months raise ValueError.
+
+Tier, cap, fees
+
+[IMPLEMENTED] severity is (trigger - observed) / trigger, as a fraction. extension_months grants 0 when the shortfall is 0 or below, 1 month when the shortfall is above 0 and below 5%, 2 months from 5% through 10% including both ends, and 3 months above 10%. The constants are in backend/policy/config.py. They are DESIGN CHOICES, not fitted.
+
+[IMPLEMENTED] The grant, added to months already extended, never exceeds CAP_MONTHS, which is 3. A caller who has already used more than 3 months, or a negative count, is rejected.
+
+[IMPLEMENTED] penalty_cents and fee_cents are 0. bullet_relief and bullet_schedule both return those constants.
+
+[NOT IMPLEMENTED] Caps that scale with loan size or season length. The cap is the fixed 3 above.
+
+Bullet schedule
+
+[IMPLEMENTED] bullet_schedule(principal_cents, annual_rate_bps, term_months, extension_months) prices one repayment of the principal. The extension argument is a grant already chosen by extension_months. The schedule calls that function to reject a grant larger than a full high-band grant, and it calls simple_interest_cents for every interest figure. It does not contain its own band thresholds or its own rounding.
+
+[IMPLEMENTED] Amount due at original maturity is principal plus simple interest for term_months. Extension interest is simple interest for extension_months alone. Amount due at extended maturity is principal plus simple interest for term_months plus extension_months, one product. Total paid is that extended amount plus the penalty and the fee. With both at 0, total paid is the extended amount. Principal is inside the amount due, not forgiven and not reduced.
+
+[IMPLEMENTED] A zero extension makes the extended amount equal the original amount, and the extension interest is 0. A term of 0 or a negative extension is rejected. An extension above the cap function's largest grant is rejected.
+
+[NOT IMPLEMENTED] A schedule of several instalments, a declining unpaid balance, or interest on anything other than the principal argument. "Unpaid principal" is that argument. The module does not track a payment that reduced it.
+
+Worked figures
+
+[IMPLEMENTED] PHP 50,000 (5,000,000 cents) at 2% (200 basis points) for 4 months has simple interest of 33,333 cents, PHP 333.33. The amount due at month 4 with no extension is 5,033,333 cents. A PhilRice example states P334. The difference is under one peso. This module keeps the half-even cent, PHP 333.33.
+
+[IMPLEMENTED] The same loan with a 3-month extension has extension interest of 25,000 cents and an amount due at month 7 of 5,058,333 cents.
+
+Present value
+
+The present value below is a report, not an invariant. Discounted at the loan's own monthly rate, 200/10,000/12, the month-4 payment of 5,033,333 cents has present value 4,999,916.7968 cents. The month-7 payment of 5,058,333 cents has present value 4,999,710.5819 cents. The extended schedule is lower by 206.2148 cents.
+
+Simple interest does not make those two present values equal. Holding the present value would require the later payment to be the earlier payment grown by compound interest, 5,033,333 times (1 + monthly rate) to the power 3, which is 5,058,541.63 cents. Simple interest adds 2% a year on the principal only, for three more months, and produces 5,058,333 cents. It does not compound the interest that had already accrued by month 4, so the delayed payment is about 209 cents short of the compound amount, and the discounted gap is the 206.2148 cents above. Rounding the interest to a cent moves the gap by a fraction of a cent as well.
+
+Invariants the tests check
+
+[IMPLEMENTED] Principal implied by either amount due equals the loan principal exactly.
+[IMPLEMENTED] Total paid equals principal plus simple interest for term plus extension, within one cent. With a zero penalty and a zero fee the gap on the cases in the test is 0.
+[IMPLEMENTED] Extension interest equals simple interest on the principal for the extension months, as its own product.
+[IMPLEMENTED] Penalty and fee are 0.
+[IMPLEMENTED] A grant, including months already used, never exceeds 3. A larger shortfall never grants fewer months. A zero shortfall grants nothing.
+[IMPLEMENTED] bullet_relief(13630, 12000, 1_000_001, 250, months_already_extended=1) is severity 163/1363, 2 months, 4,167 cents, penalty 0, fee 0. That expected result is written in the test. It is not produced by calling the function twice.
+
+Assumptions
+
+[UNVERIFIED] The "about 4 months, 2 to 4% a year" figures. docs/loan_structures.txt is not in the repo. The PHP 50,000 example above is an illustration of the formula, not a sourced program term.
+[UNVERIFIED] Whether a lender may charge this simple interest, extend maturity, or rely on the electronic record. See docs/v2_decisions.txt item 8.
+[UNVERIFIED] The PhilRice peso rounding that produces P334. This module does not adopt it.
+
+How this differs from the live annuity
+
+The live loan in docs/relief_methodology.txt is a monthly annuity. Interest is charged on the declining balance each month, a deferral capitalises that interest into the balance, and a reduction cuts instalments and then re-amortises. The contract stores that loan and the oracle can apply one relief event per season. None of that is this module. A v2 bullet loan is a single repayment of the original principal at the extended maturity, plus simple interest on that principal for the whole life of the loan. Extending it does not capitalise interest onto a growing balance, does not cut a monthly instalment, and does not keep present value at the loan rate. The functions can be called from a test. The running demo still uses the annuity, the 1,363.0 mm trigger, and the 30% reduction from month 4.

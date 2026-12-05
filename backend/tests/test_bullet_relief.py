@@ -1,14 +1,35 @@
-"""The seasonal bullet relief rule. Boundaries match policy.config."""
+"""The seasonal bullet relief rule. Boundaries match policy.config.
+
+The reference interest function below is a separate copy of the half-even
+product. Expectations are that copy, or literals written in the test. They are
+not a second call of the function under test.
+"""
+from decimal import Decimal
 from fractions import Fraction
 
 import pytest
 
-from policy.bullet import bullet_relief, extension_months, simple_interest_cents
+from policy.bullet import bullet_relief, bullet_schedule, extension_months, simple_interest_cents
 from policy.config import CAP_MONTHS, FEE_CENTS, LOW_BAND_EXCLUSIVE_END, MID_BAND_INCLUSIVE_END, PENALTY_CENTS
 
 TRIGGER = 10_000
 PRINCIPAL = 10_000_000  # PHP 100,000 in cents
 RATE_BPS = 300  # 3% a year, an input, not a fitted tier
+
+
+def reference_simple_interest_cents(principal_cents: int, annual_rate_bps: int, months: int) -> int:
+    """Half-even on one product. Kept here so the tests do not ask the module for the expected value."""
+    if months == 0 or principal_cents == 0 or annual_rate_bps == 0:
+        return 0
+    numerator = principal_cents * annual_rate_bps * months
+    denominator = 10_000 * 12
+    quotient, remainder = divmod(numerator, denominator)
+    twice = remainder * 2
+    if twice < denominator:
+        return quotient
+    if twice > denominator:
+        return quotient + 1
+    return quotient if quotient % 2 == 0 else quotient + 1
 
 
 def observed_for(shortfall: Fraction) -> int:
@@ -77,10 +98,16 @@ def test_extension_never_exceeds_the_cap():
     assert capped.extension_months == 1
 
 
-def test_same_inputs_always_return_the_same_result():
-    first = bullet_relief(13630, 12000, 1_000_001, 250, months_already_extended=1)
-    second = bullet_relief(13630, 12000, 1_000_001, 250, months_already_extended=1)
-    assert first == second
+def test_same_inputs_match_a_written_result():
+    # severity = 1630/13630 = 163/1363, about 12.0%, so the high band wants 3 months.
+    # One month is already used, and the cap leaves 2. Interest is one product:
+    # 1,000,001 * 250 * 2 / 120,000 = 4166.6708..., which rounds half-up to 4167.
+    result = bullet_relief(13630, 12000, 1_000_001, 250, months_already_extended=1)
+    assert result.severity == Fraction(163, 1363)
+    assert result.extension_months == 2
+    assert result.interest_cents == 4167
+    assert result.penalty_cents == 0
+    assert result.fee_cents == 0
 
 
 def test_interest_is_integer_cents_simple_and_uncapped_by_fees():
@@ -123,3 +150,68 @@ def test_zero_rate_or_zero_principal_charges_no_interest():
 def test_invalid_inputs_are_rejected(kwargs):
     with pytest.raises(ValueError):
         bullet_relief(**kwargs)
+
+
+def test_principal_is_repaid_exactly_and_the_extra_is_simple_interest():
+    cases = [(5_000_000, 200, 4, 0), (5_000_000, 200, 4, 3), (5_000_000, 400, 4, 1), (60_000, 1, 1, 1)]
+    for principal, rate, term, extension in cases:
+        schedule = bullet_schedule(principal, rate, term, extension)
+        term_interest = reference_simple_interest_cents(principal, rate, term)
+        extension_interest = reference_simple_interest_cents(principal, rate, extension)
+        full_interest = reference_simple_interest_cents(principal, rate, term + extension)
+        assert schedule.due_at_original_maturity_cents - term_interest == principal
+        assert schedule.due_at_extended_maturity_cents - full_interest == principal
+        assert schedule.extension_interest_cents == extension_interest
+        assert abs(schedule.total_paid_cents - (principal + full_interest)) <= 1
+        assert schedule.penalty_cents == 0
+        assert schedule.fee_cents == 0
+
+
+def test_rcef_style_four_month_loan_is_333_33_not_the_philrice_peso():
+    # PHP 50,000 at 2% for 4 months. Interest is 100,000/3 cents, which rounds
+    # half-to-even to 33,333 cents: PHP 333.33. A PhilRice example states P334.
+    # The difference is under one peso, and this test keeps 333.33.
+    schedule = bullet_schedule(5_000_000, 200, 4, 0)
+    assert schedule.due_at_original_maturity_cents == 5_033_333
+    assert schedule.extension_interest_cents == 0
+    assert schedule.due_at_extended_maturity_cents == 5_033_333
+    assert schedule.total_paid_cents == 5_033_333
+    assert 5_033_333 - 5_000_000 == 33_333
+
+
+def test_schedule_matches_a_written_extended_result():
+    # Same PHP 50,000 at 2% for 4 months, plus a 3-month extension.
+    # 7 months of simple interest is 58,333 cents. The extension alone is 25,000 cents.
+    schedule = bullet_schedule(5_000_000, 200, 4, 3)
+    assert schedule.due_at_original_maturity_cents == 5_033_333
+    assert schedule.extension_interest_cents == 25_000
+    assert schedule.due_at_extended_maturity_cents == 5_058_333
+    assert schedule.total_paid_cents == 5_058_333
+    assert schedule.penalty_cents == 0
+    assert schedule.fee_cents == 0
+
+
+def test_an_extension_past_the_cap_is_rejected():
+    with pytest.raises(ValueError):
+        bullet_schedule(5_000_000, 200, 4, CAP_MONTHS + 1)
+
+
+def test_present_value_of_simple_interest_is_reported_not_asserted_equal():
+    """Print the gap. Do not require the extended schedule to match the baseline.
+
+    Discounting at the loan's monthly rate, a later payment keeps the same
+    present value only if it grows by compound interest on the whole amount
+    already due. This schedule adds simple interest on the principal alone, so
+    the delayed payment is smaller than that compound growth and its present
+    value is lower. Rounding to cents moves the gap by a fraction of a cent
+    as well. Equality is not asserted.
+    """
+    baseline = bullet_schedule(5_000_000, 200, 4, 0)
+    extended = bullet_schedule(5_000_000, 200, 4, 3)
+    monthly = Decimal(200) / Decimal(10_000) / Decimal(12)
+    baseline_pv = Decimal(baseline.due_at_original_maturity_cents) / (Decimal(1) + monthly) ** 4
+    extended_pv = Decimal(extended.due_at_extended_maturity_cents) / (Decimal(1) + monthly) ** 7
+    print(
+        f"PV cents baseline {baseline_pv:.4f} extended {extended_pv:.4f} "
+        f"gap {extended_pv - baseline_pv:.4f}"
+    )

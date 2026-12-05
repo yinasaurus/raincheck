@@ -1,17 +1,21 @@
 5 Dec 2026. Decisions made by the team lead after discussion; each remains open to change if a sourced finding contradicts it.
 
-1. Harvest data: used to CHECK the rule (done in v1); TRAINING happens only on a multi-province panel, under a plan committed beforehand.
+Money is integer cents. Interest is rounded half-to-even once on the whole product, principal cents times the annual rate in basis points times the months, divided by 120,000. The rounding is _round_half_even in backend/policy/bullet.py, called from simple_interest_cents. It is not compounded, and it is not a second round of an already rounded month.
 
-2. Data: build a Philippine multi-province panel first (PSA OpenSTAT yields by province; irrigated/rainfed if available; Open-Meteo rainfall at province centroids). Choose a pilot province by criteria committed BEFORE looking at which provinces meet them. Units before variables. The demo stays on Nueva Ecija until the panel says otherwise.
+Each decision below is marked IMPLEMENTED or NOT BUILT. IMPLEMENTED here means the pure functions in backend/policy/. Those functions are not wired into the demo, the oracle, the contract, or backend/chain/schedule.py.
 
-3. Scaling: loan size = hectares x cost per hectare x share financed, where cost per hectare and the share are UNVERIFIED placeholders until sourced. Relief is tiered by severity; caps scale with loan size and season length.
+1. Harvest data: used to CHECK the rule (done in v1); TRAINING happens only on a multi-province panel, under a plan committed beforehand. NOT BUILT in this module. The v1 harvest check is unchanged.
 
-4. ML: discovery, then a simple published rule, then a held-out test. The trigger is never a model output.
+2. Data: build a Philippine multi-province panel first (PSA OpenSTAT yields by province; irrigated/rainfed if available; Open-Meteo rainfall at province centroids). Choose a pilot province by criteria committed BEFORE looking at which provinces meet them. Units before variables. The demo stays on Nueva Ecija until the panel says otherwise. NOT BUILT.
 
-5. Default loan structure: seasonal lump sum at harvest (about 4 months, 2 to 4% a year, per program documents; see docs/loan_structures.txt). Monthly annuity is a secondary structure for term loans.
+3. Scaling: loan size = hectares x cost per hectare x share financed, where cost per hectare and the share are UNVERIFIED placeholders until sourced. Loan sizing is NOT BUILT. Relief is tiered by severity, and that tier rule is IMPLEMENTED. The relief cap is currently a FIXED 3-month design choice, IMPLEMENTED in backend/policy/config.py. Scaling caps with loan size and season length is NOT BUILT.
 
-6. Relief for the default structure: maturity extension in three tiers by rainfall shortfall below the trigger (placeholder cuts: under 5%, 5 to 10%, over 10%; extension 1, 2, 3 months), cap 3 months, simple interest on unpaid principal only, no compounding, no penalties or fees. All values are DESIGN CHOICES, not fitted to data, and unvalidated.
+4. ML: discovery, then a simple published rule, then a held-out test. The trigger is never a model output. NOT BUILT. The live trigger is unchanged.
 
-7. Trigger: the rainfall index stays the default; the area-yield index remains a comparison only.
+5. Default loan structure: seasonal lump sum at harvest (about 4 months, 2 to 4% a year, per program documents; see docs/loan_structures.txt). Those term and rate figures are UNVERIFIED until docs/loan_structures.txt exists in the repo. The bullet schedule that prices a lump sum is IMPLEMENTED in backend/policy/bullet.py. Monthly annuity is a secondary structure for term loans, and it remains the live demo schedule, unchanged.
 
-8. Open legal and regulatory questions (UNVERIFIED, to be checked by a person with legal knowledge): applicability of BSP Circular 1221 to contractual pre-agreed relief, interest capitalisation rules, disclosure when terms change, non-bank lenders, legal weight of electronic records.
+6. Relief for the default structure: maturity extension in three tiers by rainfall shortfall below the trigger (placeholder cuts: under 5%, 5 to 10%, over 10%; extension 1, 2, 3 months), cap 3 months, simple interest on unpaid principal only, no compounding, no penalties or fees. All values are DESIGN CHOICES, not fitted to data, and unvalidated. IMPLEMENTED: the tier rule, the fixed 3-month cap, simple interest, and zero penalties and fees.
+
+7. Trigger: the rainfall index stays the default; the area-yield index remains a comparison only. NOT BUILT as a new trigger. The live rainfall trigger is unchanged.
+
+8. Open legal and regulatory questions (UNVERIFIED, to be checked by a person with legal knowledge): applicability of BSP Circular 1221 to contractual pre-agreed relief, interest capitalisation rules, disclosure when terms change, non-bank lenders, legal weight of electronic records. NOT BUILT.
