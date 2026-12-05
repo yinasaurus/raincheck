@@ -1,0 +1,90 @@
+What RainCheck does
+
+RainCheck is a local prototype of a weather-adaptive loan for one crop: wet-season rice in Nueva Ecija, planted and harvested inside June to October. If the measured rainfall for that season finishes strictly under 1,363.0 mm, the next three payments on an example loan are 30% lower. The loan is not forgiven. A chance shown during the season is a warning only. The finished rainfall total is what changes a payment.
+
+The harvest work and the trigger comparison sit beside that rule. They ask whether a low rainfall total lined up with a bad harvest. They do not change the payment.
+
+The loan the screen uses
+
+The example loan is PHP 100,000, 12% a year, 24 monthly payments. Relief, when the rainfall rule fires, cuts the next 3 payments by 30%, starting at month 4. Interest still accrues, so the unpaid part stays in the balance. The term does not change, and the total repaid goes up.
+
+2004. June-October rain 1,243.9 mm. Relief yes. Month 4 is 4,707.35 before and 3,295.14 after. Total repaid is 112,976.34 before and 113,436.80 after.
+2017. June-October rain 1,239.1 mm. Relief yes. Same payments as 2004.
+2020. June-October rain 1,653.8 mm. Relief no. Month 4 stays 4,707.35. Total repaid stays 112,976.34.
+
+The 2004 and 2017 totals are 460.46 higher after relief. Equal to 1,363.0 mm does not fire. The farmer screen states the crop as wet-season rice, June to October. It does not show the harvest check or the trigger comparison.
+
+What can change a payment
+
+Only observed rainfall, summed for 1 June through 31 October at one Open-Meteo grid point (15.58 N, 121.0 E), and only when that total is strictly below the line. The line on the demo loan is 1,363.0 mm, stored on the contract as 13,630 tenths of a millimetre.
+
+These do not move money:
+
+- The chance of relief. It resamples other seasons' rainfall and estimates how often a season like this one finishes under the line. In 2020 that chance was high early and the season still finished at 1,653.8 mm, so there was no relief.
+- A model score, including the older drought flag based on a seasonal rainfall index.
+- The provincial yield, the yield gap from trend, or the trigger comparison.
+- The optional assistant. With no API key it answers from fixed rules and the numbers already on the page. With a key it explains and parses. It cannot create a loan, fire relief, or compute an amount.
+
+What the chain records
+
+A local Hardhat chain stores the loan terms and, when the rule fires, one relief event. The oracle writes a canonical JSON file of the daily rainfall and the source, and stores the keccak256 of that file. Verify recomputes the hash. A match means the file on disk is the file that was hashed. It does not mean the weather feed was true, and it does not mean a farm received that rainfall. The contract does not read a model score or a harvest figure. Stopping the node makes loan routes return "not available" rather than an invented transaction.
+
+This is a prototype on a local test chain. It is not a regulated loan and it does not move real money.
+
+Scope
+
+One crop, one season. Wet-season rice from June to October. The limits panel, the lender screen, and the assistant facts say the same thing: this does not cover coconut, fruit trees, the dry-season rice crop, or losses from typhoons, floods, pests, or disease. A crop that stays in the ground across years would mix several seasons into one harvest, so a single rainfall total would not be a checkable rule. That is why the prototype stays on one rotation.
+
+Harvest check
+
+The question was whether the seasons under 1,363.0 mm were also the bad harvests.
+
+Yields are Nueva Ecija wet-season palay, all ecosystems, from the Philippine Statistics Authority Palay Production Survey as republished by PhilRice PalayStat. The file was saved on 24 November 2026 and covers 2001-2025. The running app reads that file. It does not call PSA during a demo. Yield is production divided by harvested area, rounded to 0.01 tonnes per hectare. The 2026 harvest was not published, so that year is empty.
+
+Yields rose over those years, so each season is the percent gap from a straight line through the yields. The lender table has a "Yield vs trend" column, labelled as PalayStat and not used by the model or the trigger. The lender card "Does rainfall match real harvests?" plots season rain against that gap and marks the three seasons under the payment line. The farmer view does not show this card.
+
+On this file the correlation between season rain and the yield gap is -0.456, with an interval from -0.712 to -0.074. Wetter seasons tended to have lower yields. The three seasons under the line were not the bad harvests: against the full-sample trend, 2003 was about +11% (1,235.1 mm, 4.32 t/ha), 2004 about +12% (4.44 t/ha), and 2017 about +2% (5.02 t/ha).
+
+The written result, rule v2, is OPPOSITE: the seasons below the payment line did not have lower yields, and wetter seasons tended to have lower yields. The rainfall line is not a proven predictor of yield loss here. An earlier rule ignored the sign and would have said the records only partly lined up. That older sentence stays visible as the original rule output. The lender card and the assistant facts use the v2 sentence.
+
+The sample is small. Typhoons, pests, seeds, irrigation, prices, and the mismatch between a July-December harvest and a June-October rain window can all move the yield. The assistant can quote the headline and those limits. It cannot use them to grant relief.
+
+Trigger comparison
+
+This is a lender-only simulation. The rules were written in docs/trigger_compare_plan.txt and committed before any of these counts were computed (plan 662daba, 2 Dec 2026 10:00:47 +0800; results 39da13b, 10:23:19 +0800). A later wording change stopped reporting the yield rule's hit and miss counts as a performance score (df11950, 13:11:59 +0800).
+
+Two rules, scored on the same years:
+
+- Rainfall: June-October total strictly below 1,363.0 mm. This is the live rule.
+- Yield: provincial wet-season yield at least 10% below its trend. The cut is <=. The trend for a year is a straight line fitted on earlier years only, and only when at least eight earlier years exist, so the year being scored is not in the fit. Yields start in 2001, so the first scored year is 2009. The window is 2009-2025, 17 years. Cuts at -5% and -15% are a sensitivity check. The loss-year label stays at -10% for every cut.
+
+A second trend, the full-sample line already used by the harvest check, is reported beside the expanding window. The deviations differ in 16 of the 17 years. The set of five loss years is the same under both trends.
+
+Loss years on the expanding window, deviation -10% or lower: 2009 (-23), 2010 (-18), 2011 (-16), 2015 (-23), 2016 (-10).
+
+Rainfall, below 1,363.0 mm. Fired 1 of 17. Fired in a loss year: 0. Did not fire in a loss year: 5. Fired, not a loss year: 1. Miss rate: 5/5.
+Yield, -5%. Fired 5 of 17. The four performance counts are not a performance count.
+Yield, -10%. Fired 5 of 17. The four performance counts are n/a, because this trigger defines the loss label.
+Yield, -15%. Fired 4 of 17. The four performance counts are not a performance count.
+
+The rainfall rule's one fire inside the window was 2017, and that year's yield was above the expanding-window trend (about +16%). Across all 26 seasons with a rainfall total it fired three times, in 2003, 2004, and 2017. None of those was a low-yield year. 2003 and 2004 are outside the 2009-2025 window because there were not yet eight earlier yield years. For those two, the full-sample trend is the sensitivity check, and they were not low-yield years on that trend either.
+
+At -10% the yield rule fired in the same five years as the loss label, about 3 of 10 scored seasons. Those hit and miss cells are n/a on purpose. The rule and the label are the same sentence, so the counts would be true by definition and are not a measure of how a yield trigger would perform. At -5% the fired years are the same five. At -15% the fired set leaves out 2016. The loss label is unchanged at both cuts.
+
+The card shows this as "n/a*" in the four yield cells, with one footnote: the trigger defines the loss label, so these counts would be true by definition and are not a performance measure. A year picker shows the example loan's month-4 payment under each rule, labelled as a simulation. In 2017 the rainfall column uses the relieved payment, and the yield column stays at the unrelieved payment, because the yield gap that year was above the cut.
+
+A yield rule could pay only after the statistics are published. The lag was not measured. The figure is a province survey, not one farm, and it counts losses from any cause, including losses that are not from the weather. Wet-season yield in this file is the July-December harvest. Rainfall is June-October. This is an exploration on the same small file used to define the rules. It is not a validation, and it is not on-chain.
+
+The India check
+
+A separate study used district rice yields and monthly rain for 560 Indian districts, 1990-2015, from the Mendeley release of unapportioned ICRISAT data. The rain window there is June-September. The Nueva Ecija window is June-October. A rule that paid when the season fell below 70, 75, 80, or 85 percent of that district's own normal did not beat the historical rate of bad rice years, including in the least-irrigated third. The written result is that this does not support a rainfall trigger. It is a different country and a different window. It is not a result about Nueva Ecija, and it did not move the 1,363.0 mm line.
+
+How this sits with the two design notes
+
+Two notes shaped the later work.
+
+Use labelled weather and harvest, rather than predicting the weather inputs alone. The harvest file is now in the lender table, the harvest card, and the trigger simulation, next to the same rainfall totals the loan uses. The Nueva Ecija check and the India check both come out against treating a low rainfall total as a bad harvest. The chance on the farmer screen is still a chance about the rainfall total. The payment is still the rainfall rule. A yield number is not an input to the contract.
+
+Prefer a crop that finishes in one rotation. That is the scope above. The prototype is wet-season rice for one season, and it says so on the farmer screen, the limits panel, and the lender screen.
+
+The gap is deliberate. The comparison is visible to a lender. The payment the farmer is shown still follows rainfall under 1,363.0 mm. A published province yield arrives after the season, it is not one farm, and scoring a yield rule against a label built from that same rule would not be a result.
