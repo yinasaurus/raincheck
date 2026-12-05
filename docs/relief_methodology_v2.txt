@@ -50,7 +50,9 @@ Invariants the tests check
 
 Assumptions
 
-[UNVERIFIED] The "about 4 months, 2 to 4% a year" figures. docs/loan_structures.txt is not in the repo. The PHP 50,000 example above is an illustration of the formula, not a sourced program term.
+[FROM SOURCE] The PHP 50,000 example for 4 months at 2% a year is the ERCA-RCEF brochure example, recorded in docs/loan_structures.txt. The brochure states the interest as P334. This module keeps PHP 333.33.
+[FROM SOURCE] The production facility is a two-year line drawn on a 180-day promissory note. That note is the production borrower's note. The two-year piece is the lender's line. docs/loan_structures.txt says which.
+[UNVERIFIED] Other rates and terms.
 [UNVERIFIED] Whether a lender may charge this simple interest, extend maturity, or rely on the electronic record. See docs/v2_decisions.txt item 8.
 [UNVERIFIED] The PhilRice peso rounding that produces P334. This module does not adopt it.
 

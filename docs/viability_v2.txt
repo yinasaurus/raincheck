@@ -1,0 +1,73 @@
+Viability arithmetic for one seasonal bullet loan
+Read from backend/policy/viability.py. The functions are not imported by the demo, the oracle, the contract, or backend/chain/schedule.py. No figure below is evidence that relief is viable, and none of it shows that a lender would adopt it.
+
+Labels. FROM_SOURCE means docs/loan_structures.txt attributes the figure to an opened program document. RAINFALL_HISTORY means a count on this project's cached seasons. ILLUSTRATIVE means the number is a scenario, not a measured rate, cost, or loss.
+
+Parameters
+- Principal PHP 50,000, stored as 5,000,000 cents. FROM_SOURCE. It is the ERCA-RCEF worked example of the amount borrowed.
+- Share financed 90%. FROM_SOURCE as a sizing ceiling for ERCA-RCEF and ACEF direct lending. The example principal is already the borrowed amount, so the share is not applied again.
+- Annual rate 200 basis points. FROM_SOURCE. The direct farmer rate in that brochure is 2% a year.
+- Annual rate 400 basis points. ILLUSTRATIVE sensitivity. Not a program rate.
+- Term 4 months. FROM_SOURCE as the brochure's worked example, not as the facility's rule.
+- Term 6 months. ILLUSTRATIVE month count for a 180-day note. The brochure says 180 days. That note is the production borrower's note. The two-year piece is the lender's line.
+- Shortfalls 3%, 7%, and 12%. ILLUSTRATIVE. They are passed to the existing tier function, which grants 1, 2, and 3 months. They are not the historical relief years.
+- Relief frequency 3/26. RAINFALL_HISTORY. Three of 26 complete seasons on the cached record finished under the line. 1/26 and 6/26 are ILLUSTRATIVE sensitivities. None of the three is a forecast.
+- Cost of funds 200 basis points below the loan rate, and 200 above it, with the lower one not taken below zero. ILLUSTRATIVE. At 200 basis points the pair is 0 and 400. At 400 basis points the pair is 200 and 600.
+- Loss given default 2/5 and 1. ILLUSTRATIVE.
+- Default probability 1/50, 1/20, and 1/10. ILLUSTRATIVE. The break-even formula does not use them.
+
+Borrower, per event, on the PHP 50,000 example at 200 basis points. Extra interest is the extended amount due minus the original amount due. The date shift is the grant in months.
+
+Shortfall 3%, 4-month term. Grant 1 month. Extra interest 8,334 cents. Due at month 5 is 5,041,667 cents.
+Shortfall 7%, 4-month term. Grant 2 months. Extra interest 16,667 cents. Due at month 6 is 5,050,000 cents.
+Shortfall 12%, 4-month term. Grant 3 months. Extra interest 25,000 cents. Due at month 7 is 5,058,333 cents.
+Shortfall 3%, 6-month term. Grant 1 month. Extra interest 8,333 cents. Due at month 7 is 5,058,333 cents.
+Shortfall 7%, 6-month term. Grant 2 months. Extra interest 16,667 cents. Due at month 8 is 5,066,667 cents.
+Shortfall 12%, 6-month term. Grant 3 months. Extra interest 25,000 cents. Due at month 9 is 5,075,000 cents.
+
+The one-cent difference between 8,334 and 8,333 is half-even rounding on the whole product. Principal is inside the amount due. It is not forgiven.
+
+Lender, per event. Interest income gained is that extra interest. Funding cost is simple interest on the same principal for the extension months, at the cost-of-funds rate. Net effect is income minus funding. Net cost is the opposite sign. Present value is the extended payment discounted at the loan's own monthly rate, minus the original payment discounted the same way. Expected cost per loan-year is the relief frequency times the net cost of one event. It is zero when the frequency is zero.
+
+At a funding rate of 0, funding cost is 0, so the net effect equals the extra interest. That is a cash gain in this arithmetic. The present value at the loan rate is still lower, because simple interest does not compound. For the 4-month loan the gaps are -54.4332 cents at 1 month, -123.5178 cents at 2 months, and -206.2148 cents at 3 months.
+
+At a funding rate of 400 basis points against the 200 basis point loan, funding is about twice the interest income. A 1-month grant has funding cost 16,667 cents and net effect -8,333 cents. A 2-month grant has funding cost 33,333 cents and net effect -16,666 cents. A 3-month grant has funding cost 50,000 cents and net effect -25,000 cents.
+
+Break-even. break_even_delta_p = net cost per event / (loss given default x exposure). Exposure is the example principal. The per-loan-year figure multiplies that drop by the relief frequency. The sentence is a threshold, not a result: the lender is better off only if relief lowers default by at least that many percentage points. A negative threshold means interest income exceeds the funding cost, so the formula does not describe a required fall in defaults.
+
+Worked threshold, 4-month loan, 200 basis points, 3-month grant, funding 400 basis points, frequency 3/26. Net cost 25,000 cents.
+Loss given default 1: at least 1/2 of one percentage point per event, and 3/52 of one percentage point per loan-year.
+Loss given default 2/5: at least 5/4 of one percentage point per event, and 15/104 of one percentage point per loan-year.
+The same 3-month grant at a funding rate of 0 has thresholds of -1/2 and -5/4 of one percentage point. Those are not required drops.
+
+The illustrative default probabilities are 2, 5, and 10 percent. A threshold of 5/4 of one percentage point is smaller than each of those scenario probabilities. That comparison is arithmetic. It is not evidence that defaults fall.
+
+Sensitivity
+
+The table is the 4-month example at 200 basis points and frequency 3/26. Cents. Present value to four decimal cents. Percentage points are the break-even drop. "Year" is the per-loan-year drop.
+
+Shortfall  Months  Extra   Due        Funds  Funding  Net      PV          LGD   Event pp   Year pp
+3%         1       8334    5041667    0      0        8334     -54.4332    1     -4167/25000  -12501/650000
+3%         1       8334    5041667    0      0        8334     -54.4332    2/5   -4167/10000  -12501/260000
+3%         1       8334    5041667    400    16667    -8333    -54.4332    1     8333/50000   1923/100000
+3%         1       8334    5041667    400    16667    -8333    -54.4332    2/5   8333/20000   1923/40000
+7%         2       16667   5050000    0      0        16667    -123.5178   1     -16667/50000 -50001/1300000
+7%         2       16667   5050000    0      0        16667    -123.5178   2/5   -16667/20000 -50001/520000
+7%         2       16667   5050000    400    33333    -16666   -123.5178   1     8333/25000   1923/50000
+7%         2       16667   5050000    400    33333    -16666   -123.5178   2/5   8333/10000   1923/20000
+12%        3       25000   5058333    0      0        25000    -206.2148   1     -1/2         -3/52
+12%        3       25000   5058333    0      0        25000    -206.2148   2/5   -5/4         -15/104
+12%        3       25000   5058333    400    50000    -25000   -206.2148   1     1/2          3/52
+12%        3       25000   5058333    400    50000    -25000   -206.2148   2/5   5/4          15/104
+
+Same loan, 7% shortfall, funding 400 basis points, loss given default 1. Only the frequency changes. Expected cost per loan-year is 641 cents at 1/26, 1,923 cents at 3/26, and 3,846 cents at 6/26. The per-event threshold stays 8333/25000 of one percentage point. The per-year threshold scales with the frequency.
+
+The 6-month term at 200 basis points does not change the grant. It changes the 1-month extra interest from 8,334 cents to 8,333 cents. The 3-month extra interest stays 25,000 cents. Present-value gaps at funding either rate are -82.6970, -177.9742, and -287.7614 cents.
+
+The 400 basis point loan rate is ILLUSTRATIVE. On a 4-month term a 3% shortfall adds 16,666 cents of interest. Funding at 200 basis points leaves a cash gain of 8,333 cents. Funding at 600 basis points leaves a net cost of 8,334 cents. A 3-month grant adds 50,000 cents of interest. Funding at 600 basis points leaves a net cost of 25,000 cents, the same per-event thresholds as the 200 basis point loan funded at 400.
+
+Reading
+
+A longer grant never lowers the borrower's extra interest on these rows. A higher funding rate never raises the lender's net effect. Those are properties of this arithmetic.
+
+No default data and no loss data were used. The cost-of-funds rates and the default scenarios are illustrative. Interest during the extension is simple, which is the shape of the BSP rule against interest on interest. Whether that rule applies to a pre-agreed rainfall clause is UNVERIFIED, and it needs a legal check. The tier cuts are placeholders. The three historical relief years cannot test them: the shortfalls are about 8.7% in 2004 (1,243.9 mm), about 9.1% in 2017 (1,239.1 mm), and about 9.4% in 2003 (1,235 mm), each against 1,363.0 mm, and each of those sits in the same middle tier, 2 months. Nothing here shows that lenders would adopt relief.
