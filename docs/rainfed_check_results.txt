@@ -1,0 +1,153 @@
+Rainfed versus irrigated check. Results.
+Run from the rules in docs/rainfed_check_plan.txt (commit b9dfee460c214886d39af863dde1aa8df0d16b45). No threshold was moved after these numbers were read. No model was fitted.
+
+Outcome, in the words of the decision rule: not supported.
+Checks that cleared: none.
+Checks with a reversed sign: none.
+A reversed sign is not support.
+
+The effective sample is the year pool, not the province-season count. Primary scored seasons: group A 337, group B 338. Calendar years in the shared pool: 17 (2009-2025).
+
+Groups. Mean Semester 2 rainfed share, as fixed in the plan. Group A is rainfed share at least 0.50. Group B is the 20 lowest shares among provinces with a yield series.
+Group A: Tawi-tawi, Sulu, Samar, Northern Samar, Masbate, Guimaras, Lanao del Sur, Maguindanao del Sur, Capiz, Eastern Samar, Marinduque, Zamboanga Sibugay, Zamboanga del Norte, Iloilo, Catanduanes, Bohol, Romblon, Palawan, Aklan, Antique.
+Group B: Camiguin, Biliran, Bataan, Laguna, Nueva Vizcaya, Davao del Sur, Isabela, Pampanga, Aurora, Davao del Norte, Kalinga, Misamis Occidental, Misamis Oriental, Ifugao, Cebu, Siquijor, Tarlac, Quirino, Bukidnon, Southern Leyte.
+PSA spells Tawi-Tawi as Tawi-tawi. The polygon names fixed in the plan are Tawi-Tawi and Samar (Western Samar).
+
+Code path. Nueva Ecija is not in either group. On this extract its Semester 2 expanding-window loss years at -10% are 2009, 2010, 2011, 2015, 2016. Those are the five years named in docs/panel_feasibility.txt.
+
+Primary specification. June-October rainfall percentage, trigger strictly below 80, loss deviation -10% or lower.
+Primary
+  Group A: scored 337. Fire rate 0.0979. Loss base rate 0.2582. Lift 1.2912, interval 0.7210 to 2.1793. Hit rate 0.1264. Miss rate 0.8736. Median Spearman 0.0469, interval -0.1337 to 0.2514.
+  Group B: scored 338. Fire rate 0.0828. Loss base rate 0.1716. Lift 1.6650, interval 0.7765 to 2.5945. Hit rate 0.1379. Miss rate 0.8621. Median Spearman -0.1606, interval -0.3693 to 0.0693.
+  A minus B lift -0.3738, interval -1.6035 to 1.1595. Defined resamples 2000 of 2000; dropped 0.
+  A minus B median Spearman 0.2075, interval -0.0834 to 0.4948. Defined resamples 2000 of 2000; dropped 0.
+Province median uses each province with at least 3 scored pairs. Provinces left out of the median:
+  Group A defined: Tawi-tawi 0.1304; Sulu -0.0451; Samar -0.0049; Northern Samar -0.2926; Masbate 0.0320; Guimaras -0.1892; Lanao del Sur -0.3194; Maguindanao del Sur 0.1171; Capiz 0.4381; Eastern Samar -0.1140; Marinduque 0.6937; Zamboanga Sibugay 0.0177; Zamboanga del Norte -0.1805; Iloilo 0.3462; Catanduanes 0.0958; Bohol 0.5972; Romblon 0.4295; Palawan -0.2169; Aklan 0.1142; Antique 0.0619.
+  Group A undefined: none.
+  Group B defined: Camiguin 0.0000; Biliran 0.1634; Bataan -0.3867; Laguna -0.4468; Nueva Vizcaya -0.2355; Davao del Sur -0.5209; Isabela -0.2827; Pampanga -0.4714; Aurora 0.1279; Davao del Norte 0.1942; Kalinga -0.4210; Misamis Occidental -0.0485; Misamis Oriental -0.5084; Ifugao 0.5259; Cebu 0.1515; Siquijor 0.2186; Tarlac 0.0000; Quirino -0.2064; Bukidnon -0.1148; Southern Leyte -0.4692.
+  Group B undefined: none.
+
+Sensitivities. Reported only. They do not replace the primary decision.
+June-October, below 80, loss -15% or lower
+  Group A: scored 337. Fire rate 0.0979. Loss base rate 0.0920. Lift 1.6471, interval 0.5378 to 3.3239. Hit rate 0.1613. Miss rate 0.8387. Median Spearman 0.0469, interval -0.1337 to 0.2514.
+  Group B: scored 338. Fire rate 0.0828. Loss base rate 0.0740. Lift 1.4486, interval 0.0000 to 3.4179. Hit rate 0.1200. Miss rate 0.8800. Median Spearman -0.1606, interval -0.3693 to 0.0693.
+  A minus B lift 0.1985, interval -2.4250 to 2.7540. Defined resamples 2000 of 2000; dropped 0.
+  A minus B median Spearman 0.2075, interval -0.0834 to 0.4948. Defined resamples 2000 of 2000; dropped 0.
+June-October, below 70, loss -10% or lower
+  Group A: scored 337. Fire rate 0.0415. Loss base rate 0.2582. Lift 1.1067, interval 0.0000 to 1.7976. Hit rate 0.0460. Miss rate 0.9540. Median Spearman 0.0469, interval -0.1337 to 0.2514.
+  Group B: scored 338. Fire rate 0.0355. Loss base rate 0.1716. Lift 0.9713, interval 0.0000 to 2.1883. Hit rate 0.0345. Miss rate 0.9655. Median Spearman -0.1606, interval -0.3693 to 0.0693.
+  A minus B lift 0.1355, interval -1.4325 to 1.1891. Defined resamples 1995 of 2000; dropped 5.
+  A minus B median Spearman 0.2075, interval -0.0834 to 0.4948. Defined resamples 2000 of 2000; dropped 0.
+June-October, below 70, loss -15% or lower
+  Group A: scored 337. Fire rate 0.0415. Loss base rate 0.0920. Lift 1.5530, interval 0.0000 to 2.8272. Hit rate 0.0645. Miss rate 0.9355. Median Spearman 0.0469, interval -0.1337 to 0.2514.
+  Group B: scored 338. Fire rate 0.0355. Loss base rate 0.0740. Lift 1.1267, interval 0.0000 to 3.7570. Hit rate 0.0400. Miss rate 0.9600. Median Spearman -0.1606, interval -0.3693 to 0.0693.
+  A minus B lift 0.4263, interval -1.8738 to 1.8533. Defined resamples 1995 of 2000; dropped 5.
+  A minus B median Spearman 0.2075, interval -0.0834 to 0.4948. Defined resamples 2000 of 2000; dropped 0.
+June-October, below 75, loss -10% or lower
+  Group A: scored 337. Fire rate 0.0593. Loss base rate 0.2582. Lift 1.1621, interval 0.6237 to 1.7297. Hit rate 0.0690. Miss rate 0.9310. Median Spearman 0.0469, interval -0.1337 to 0.2514.
+  Group B: scored 338. Fire rate 0.0473. Loss base rate 0.1716. Lift 1.4569, interval 0.5423 to 2.4643. Hit rate 0.0690. Miss rate 0.9310. Median Spearman -0.1606, interval -0.3693 to 0.0693.
+  A minus B lift -0.2948, interval -1.3592 to 0.5985. Defined resamples 1999 of 2000; dropped 1.
+  A minus B median Spearman 0.2075, interval -0.0834 to 0.4948. Defined resamples 2000 of 2000; dropped 0.
+June-October, below 75, loss -15% or lower
+  Group A: scored 337. Fire rate 0.0593. Loss base rate 0.0920. Lift 1.0871, interval 0.0000 to 2.2574. Hit rate 0.0645. Miss rate 0.9355. Median Spearman 0.0469, interval -0.1337 to 0.2514.
+  Group B: scored 338. Fire rate 0.0473. Loss base rate 0.0740. Lift 0.8450, interval 0.0000 to 3.2213. Hit rate 0.0400. Miss rate 0.9600. Median Spearman -0.1606, interval -0.3693 to 0.0693.
+  A minus B lift 0.2421, interval -1.9151 to 1.5120. Defined resamples 1999 of 2000; dropped 1.
+  A minus B median Spearman 0.2075, interval -0.0834 to 0.4948. Defined resamples 2000 of 2000; dropped 0.
+June-October, below 85, loss -10% or lower
+  Group A: scored 337. Fire rate 0.1424. Loss base rate 0.2582. Lift 1.4526, interval 0.8887 to 2.3043. Hit rate 0.2069. Miss rate 0.7931. Median Spearman 0.0469, interval -0.1337 to 0.2514.
+  Group B: scored 338. Fire rate 0.1361. Loss base rate 0.1716. Lift 1.1402, interval 0.5215 to 1.7710. Hit rate 0.1552. Miss rate 0.8448. Median Spearman -0.1606, interval -0.3693 to 0.0693.
+  A minus B lift 0.3124, interval -0.6566 to 1.6527. Defined resamples 2000 of 2000; dropped 0.
+  A minus B median Spearman 0.2075, interval -0.0834 to 0.4948. Defined resamples 2000 of 2000; dropped 0.
+June-October, below 85, loss -15% or lower
+  Group A: scored 337. Fire rate 0.1424. Loss base rate 0.0920. Lift 1.8118, interval 0.8077 to 3.1798. Hit rate 0.2581. Miss rate 0.7419. Median Spearman 0.0469, interval -0.1337 to 0.2514.
+  Group B: scored 338. Fire rate 0.1361. Loss base rate 0.0740. Lift 0.8817, interval 0.0000 to 1.9318. Hit rate 0.1200. Miss rate 0.8800. Median Spearman -0.1606, interval -0.3693 to 0.0693.
+  A minus B lift 0.9301, interval -0.4766 to 2.4974. Defined resamples 2000 of 2000; dropped 0.
+  A minus B median Spearman 0.2075, interval -0.0834 to 0.4948. Defined resamples 2000 of 2000; dropped 0.
+July-November, below 80, loss -10% or lower
+  Group A: scored 337. Fire rate 0.1009. Loss base rate 0.2582. Lift 0.9114, interval 0.5345 to 1.3203. Hit rate 0.0920. Miss rate 0.9080. Median Spearman 0.0049, interval -0.1991 to 0.2178.
+  Group B: scored 338. Fire rate 0.0710. Loss base rate 0.1716. Lift 1.2141, interval 0.3733 to 1.8889. Hit rate 0.0862. Miss rate 0.9138. Median Spearman -0.1632, interval -0.3054 to 0.0600.
+  A minus B lift -0.3027, interval -1.0363 to 0.6802. Defined resamples 2000 of 2000; dropped 0.
+  A minus B median Spearman 0.1681, interval -0.1411 to 0.3830. Defined resamples 2000 of 2000; dropped 0.
+July-November, below 80, loss -15% or lower
+  Group A: scored 337. Fire rate 0.1009. Loss base rate 0.0920. Lift 1.2789, interval 0.7218 to 2.0061. Hit rate 0.1290. Miss rate 0.8710. Median Spearman 0.0049, interval -0.1991 to 0.2178.
+  Group B: scored 338. Fire rate 0.0710. Loss base rate 0.0740. Lift 1.6900, interval 0.0000 to 3.2010. Hit rate 0.1200. Miss rate 0.8800. Median Spearman -0.1632, interval -0.3054 to 0.0600.
+  A minus B lift -0.4111, interval -1.9331 to 1.1621. Defined resamples 2000 of 2000; dropped 0.
+  A minus B median Spearman 0.1681, interval -0.1411 to 0.3830. Defined resamples 2000 of 2000; dropped 0.
+July-November, below 70, loss -10% or lower
+  Group A: scored 337. Fire rate 0.0415. Loss base rate 0.2582. Lift 0.8300, interval 0.0000 to 1.6032. Hit rate 0.0345. Miss rate 0.9655. Median Spearman 0.0049, interval -0.1991 to 0.2178.
+  Group B: scored 338. Fire rate 0.0178. Loss base rate 0.1716. Lift 0.9713, interval 0.0000 to 2.4063. Hit rate 0.0172. Miss rate 0.9828. Median Spearman -0.1632, interval -0.3054 to 0.0600.
+  A minus B lift -0.1412, interval -1.8201 to 1.6038. Defined resamples 1995 of 2000; dropped 5.
+  A minus B median Spearman 0.1681, interval -0.1411 to 0.3830. Defined resamples 2000 of 2000; dropped 0.
+July-November, below 70, loss -15% or lower
+  Group A: scored 337. Fire rate 0.0415. Loss base rate 0.0920. Lift 0.7765, interval 0.0000 to 3.4709. Hit rate 0.0323. Miss rate 0.9677. Median Spearman 0.0049, interval -0.1991 to 0.2178.
+  Group B: scored 338. Fire rate 0.0178. Loss base rate 0.0740. Lift 2.2533, interval 0.0000 to 5.8981. Hit rate 0.0400. Miss rate 0.9600. Median Spearman -0.1632, interval -0.3054 to 0.0600.
+  A minus B lift -1.4768, interval -5.5876 to 3.4740. Defined resamples 1995 of 2000; dropped 5.
+  A minus B median Spearman 0.1681, interval -0.1411 to 0.3830. Defined resamples 2000 of 2000; dropped 0.
+July-November, below 75, loss -10% or lower
+  Group A: scored 337. Fire rate 0.0742. Loss base rate 0.2582. Lift 0.9297, interval 0.5364 to 1.2966. Hit rate 0.0690. Miss rate 0.9310. Median Spearman 0.0049, interval -0.1991 to 0.2178.
+  Group B: scored 338. Fire rate 0.0385. Loss base rate 0.1716. Lift 0.8966, interval 0.0000 to 1.7842. Hit rate 0.0345. Miss rate 0.9655. Median Spearman -0.1632, interval -0.3054 to 0.0600.
+  A minus B lift 0.0331, interval -0.9649 to 1.0913. Defined resamples 1999 of 2000; dropped 1.
+  A minus B median Spearman 0.1681, interval -0.1411 to 0.3830. Defined resamples 2000 of 2000; dropped 0.
+July-November, below 75, loss -15% or lower
+  Group A: scored 337. Fire rate 0.0742. Loss base rate 0.0920. Lift 1.7394, interval 0.9789 to 3.2612. Hit rate 0.1290. Miss rate 0.8710. Median Spearman 0.0049, interval -0.1991 to 0.2178.
+  Group B: scored 338. Fire rate 0.0385. Loss base rate 0.0740. Lift 2.0800, interval 0.0000 to 4.5989. Hit rate 0.0800. Miss rate 0.9200. Median Spearman -0.1632, interval -0.3054 to 0.0600.
+  A minus B lift -0.3406, interval -3.0171 to 2.2602. Defined resamples 1999 of 2000; dropped 1.
+  A minus B median Spearman 0.1681, interval -0.1411 to 0.3830. Defined resamples 2000 of 2000; dropped 0.
+July-November, below 85, loss -10% or lower
+  Group A: scored 337. Fire rate 0.1276. Loss base rate 0.2582. Lift 0.9008, interval 0.5800 to 1.2783. Hit rate 0.1149. Miss rate 0.8851. Median Spearman 0.0049, interval -0.1991 to 0.2178.
+  Group B: scored 338. Fire rate 0.1154. Loss base rate 0.1716. Lift 1.0460, interval 0.3788 to 1.7310. Hit rate 0.1207. Miss rate 0.8793. Median Spearman -0.1632, interval -0.3054 to 0.0600.
+  A minus B lift -0.1451, interval -0.9126 to 0.6171. Defined resamples 2000 of 2000; dropped 0.
+  A minus B median Spearman 0.1681, interval -0.1411 to 0.3830. Defined resamples 2000 of 2000; dropped 0.
+July-November, below 85, loss -15% or lower
+  Group A: scored 337. Fire rate 0.1276. Loss base rate 0.0920. Lift 1.2641, interval 0.4785 to 2.1952. Hit rate 0.1613. Miss rate 0.8387. Median Spearman 0.0049, interval -0.1991 to 0.2178.
+  Group B: scored 338. Fire rate 0.1154. Loss base rate 0.0740. Lift 1.0400, interval 0.0000 to 2.0140. Hit rate 0.1200. Miss rate 0.8800. Median Spearman -0.1632, interval -0.3054 to 0.0600.
+  A minus B lift 0.2241, interval -0.7819 to 1.5292. Defined resamples 2000 of 2000; dropped 0.
+  A minus B median Spearman 0.1681, interval -0.1411 to 0.3830. Defined resamples 2000 of 2000; dropped 0.
+
+Rainfall fetch. Open-Meteo archive, daily precipitation_sum, timezone Asia/Manila, 2001-01-01 through 2025-12-31. Requests were at least 8 seconds apart. The cache is backend/data/panel/raw/open_meteo/ and is gitignored.
+Weather data by Open-Meteo.com (https://open-meteo.com/), CC BY 4.0. The change made here is the sum of daily precipitation over the window. Free access is non-commercial.
+Yields: Philippine Statistics Authority OpenSTAT, CC BY 4.0, https://openstat.psa.gov.ph/Terms. Yield is production divided by harvested area, rounded to 0.01 tonnes per hectare.
+Centroids, longitude and latitude rounded to 4 decimal degrees:
+  Tawi-tawi: longitude 120.0553, latitude 5.1951. one request.
+  Sulu: longitude 121.1273, latitude 5.9764. one request.
+  Samar: longitude 124.9555, latitude 11.8501. one request.
+  Northern Samar: longitude 124.8098, latitude 12.4027. one request.
+  Masbate: longitude 123.5978, latitude 12.1804. one request.
+  Guimaras: longitude 122.6129, latitude 10.5729. one request.
+  Lanao del Sur: longitude 124.3365, latitude 7.7965. one request.
+  Maguindanao del Sur: longitude 124.5311, latitude 6.8693. one request.
+  Capiz: longitude 122.6328, latitude 11.3698. one request.
+  Eastern Samar: longitude 125.3673, latitude 11.6790. one request.
+  Marinduque: longitude 121.9684, latitude 13.3897. one request.
+  Zamboanga Sibugay: longitude 122.7147, latitude 7.7199. one request.
+  Zamboanga del Norte: longitude 122.8057, latitude 8.0482. one request.
+  Iloilo: longitude 122.5923, latitude 10.9993. one request.
+  Catanduanes: longitude 124.2364, latitude 13.7812. one request.
+  Bohol: longitude 124.2047, latitude 9.8541. one request.
+  Romblon: longitude 122.0398, latitude 12.4081. one request.
+  Palawan: longitude 118.5591, latitude 9.7315. one request.
+  Aklan: longitude 122.2481, latitude 11.6091. one request.
+  Antique: longitude 122.1015, latitude 11.0802. one request.
+  Camiguin: longitude 124.7171, latitude 9.1721. one request.
+  Biliran: longitude 124.4836, latitude 11.5857. one request.
+  Bataan: longitude 120.4545, latitude 14.6599. one request.
+  Laguna: longitude 121.3670, latitude 14.2414. one request.
+  Nueva Vizcaya: longitude 121.1712, latitude 16.3056. one request.
+  Davao del Sur: longitude 125.3455, latitude 7.0158. one request.
+  Isabela: longitude 121.9613, latitude 16.9876. one request.
+  Pampanga: longitude 120.6470, latitude 15.0583. one request.
+  Aurora: longitude 121.6991, latitude 15.9224. one request.
+  Davao del Norte: longitude 125.6335, latitude 7.6361. one request.
+  Kalinga: longitude 121.2798, latitude 17.4313. one request.
+  Misamis Occidental: longitude 123.6897, latitude 8.3238. one request.
+  Misamis Oriental: longitude 124.7911, latitude 8.6322. one request.
+  Ifugao: longitude 121.2074, latitude 16.8488. one request.
+  Cebu: longitude 123.7176, latitude 10.3130. one request.
+  Siquijor: longitude 123.5884, latitude 9.1848. one request.
+  Tarlac: longitude 120.4763, latitude 15.4779. one request.
+  Quirino: longitude 121.5953, latitude 16.2950. one request.
+  Bukidnon: longitude 125.0069, latitude 8.0189. one request.
+  Southern Leyte: longitude 125.0291, latitude 10.3271. one request.
+
+Limitations. A centroid rainfall total is a crude stand-in for farm weather. The June-October window and Semester 2 (July-December) are different calendars, and the July-November sensitivity does not remove that. Several province rows change geography; Sulu and Siquijor end in 2023, and Maguindanao del Sur may not be the same area across the split. Losses from typhoons, pests, and other causes are inside the yield label. The rainfed share is harvested area, not an irrigation-service inventory, and no other irrigation data is used. No model is fitted.
+The year pool is sorted ascending before the draws. That order is the stable reading of the plan's year pool, and it was written before these intervals were read.

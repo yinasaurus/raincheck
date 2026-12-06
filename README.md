@@ -504,6 +504,14 @@ CAN QUOTE: On 560 Indian districts from 1990 to 2015, a rule that paid when June
 
 CANNOT QUOTE a claim that the rainfall rule predicts rice yield loss, or that it works for the least-irrigated districts. The full tables are in `docs/panel_study.txt`. The source note is in `docs/panel_data_sources.txt`.
 
+## Rainfed vs irrigated check
+
+This check is on branch v2. The rules are in `docs/rainfed_check_plan.txt`, committed before any rainfall was fetched. Group A is the 20 provinces with a yield series and a mean rainfed share of at least 0.50. Group B is the 20 provinces with a yield series and the lowest mean rainfed share. The question is whether a June–October rainfall shortfall tracks Semester 2 yield loss more in group A than in group B. No model is fitted.
+
+The decision rule's outcome is not supported. On the primary specification, none of the four intervals cleared: group A's lift, group A's median Spearman correlation, and the two group A-minus-B differences each include the null. A reversed sign is not support. The tables are in `docs/rainfed_check_results.txt`.
+
+The effective sample is 17 years (2009–2025), not the 337 and 338 province-seasons. A centroid rainfall total is a crude stand-in for farm weather. The rainfall window and the July–December harvest are different calendars. Some province rows change geography. The yield label includes typhoon and pest losses. The rainfed share is harvested area, not an irrigation inventory.
+
 ## AI in RainCheck
 
 Only observed rainfall moves money. None of these components can create a loan, apply relief, or compute an amount that the schedule or the rainfall rule did not already compute.
