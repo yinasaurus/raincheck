@@ -1,6 +1,10 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 
+test.beforeEach(async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+});
+
 test("play advances the week", async ({ page }) => {
   await openFarmer(page);
   await runYear(page, "2004");
@@ -111,6 +115,8 @@ test("the seasonal loan works from the keyboard", async ({ page }) => {
   await expect(page.getByTestId("season-banner")).toContainText("The due date moves 2 months");
   await expect(page.getByTestId("v2-payments")).toContainText("50,500.00");
   await expect(page.getByTestId("v2-assistant-note")).toBeVisible();
+  await expect(page.getByTestId("v2-chance-note")).toHaveText("The chance estimate is shown in the monthly example.");
+  await expect(page.getByText("Chance of relief")).toHaveCount(0);
   await expect(page.getByRole("button", { name: "What does this chance mean?" })).toHaveCount(0);
   await focusByText(page, "2020");
   await page.keyboard.press("Enter");
@@ -230,14 +236,14 @@ test("lender text is not clipped at 375 and 1280", async ({ page }) => {
   const note = card.locator("#yield-loss-label-note");
   await expect(note).toHaveText("* n/a: this trigger defines the loss label, so these counts would be true by definition and are not a performance measure.");
   await expect(card.locator("td[aria-describedby='yield-loss-label-note']")).toHaveCount(4);
-  for (const width of [375, 1280]) {
-    await page.setViewportSize({ width, height: width === 375 ? 812 : 900 });
+  for (const width of [375, 390, 1280]) {
+    await settleLayout(page, width, width === 1280 ? 900 : width === 390 ? 844 : 812);
     expect(await clippedText(page)).toEqual([]);
   }
   await card.getByRole("button", { name: "View as table" }).click();
   await expect(card.getByTestId("trigger-year-scroll")).toBeVisible();
-  for (const width of [375, 1280]) {
-    await page.setViewportSize({ width, height: width === 375 ? 812 : 900 });
+  for (const width of [375, 390, 1280]) {
+    await settleLayout(page, width, width === 1280 ? 900 : width === 390 ? 844 : 812);
     expect(await clippedText(page)).toEqual([]);
   }
 });
@@ -256,6 +262,20 @@ test("prefers-reduced-motion leaves no running animation", async ({ page }) => {
   const scroll = await page.evaluate(() => getComputedStyle(document.documentElement).scrollBehavior);
   expect(scroll === "auto" || scroll === "").toBe(true);
 });
+
+async function settleLayout(page: Page, width: number, height: number) {
+  await page.setViewportSize({ width, height });
+  await page.evaluate(async () => {
+    await document.fonts.ready;
+  });
+  await expect(page.getByRole("heading", { name: "Loan terms and caps" })).toBeVisible();
+  await expect(page.getByTestId("trigger-compare").getByText("n/a*", { exact: true }).first()).toBeVisible();
+  await page.waitForFunction(() => {
+    const shell = document.querySelector<HTMLElement>(".min-h-screen");
+    if (!shell) return false;
+    return shell.scrollWidth <= shell.clientWidth + 1;
+  });
+}
 
 async function clippedText(page: Page): Promise<string[]> {
   return page.evaluate(() => {

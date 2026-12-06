@@ -278,6 +278,82 @@ def _threshold_sentence(delta_p: Fraction) -> str:
     )
 
 
+# ILLUSTRATIVE book. Not a lender's portfolio and not a count of farms.
+EXAMPLE_BOOK_LOANS = 100
+
+CORRELATION_NOTE = (
+    "A rainfall trigger is a perfectly correlated event within a zone. "
+    "Every loan in the book extends in the same month. "
+    "The funding gap is a liquidity cost the lender must be able to fund. "
+    "ILLUSTRATIVE. This is not a finding that the lender can fund it."
+)
+
+
+@dataclass(frozen=True)
+class PortfolioLiquidity:
+    label: str
+    loan_count: int
+    extension_months: int
+    cost_of_funds_bps: int
+    principal_moved_cents: int
+    interest_moved_cents: int
+    amount_leaving_original_month_cents: int
+    amount_due_at_extended_month_cents: int
+    funding_gap_cents: int
+    book_cents: int
+    gap_share_of_book: Fraction
+    note: str
+
+
+def portfolio_liquidity(
+    loan_count: int,
+    principal_cents: int,
+    annual_rate_bps: int,
+    term_months: int,
+    extension_months: int,
+    cost_of_funds_bps: int,
+) -> PortfolioLiquidity:
+    """Cash that leaves the original maturity month when a whole zone extends together.
+
+    The funding gap is simple interest on the unpaid principal for the extension,
+    at the cost-of-funds rate, times the number of loans. It is not the expected
+    cost from a relief frequency. A zone either all extends, or none of it does.
+    Every figure is ILLUSTRATIVE.
+    """
+    if loan_count <= 0:
+        raise ValueError("loan count must be positive")
+    if principal_cents < 0 or annual_rate_bps < 0 or term_months < 0:
+        raise ValueError("principal, rate, and term cannot be negative")
+    if extension_months < 0:
+        raise ValueError("extension cannot be negative")
+    if cost_of_funds_bps < 0:
+        raise ValueError("cost of funds cannot be negative")
+    schedule = bullet_schedule(principal_cents, annual_rate_bps, term_months, extension_months)
+    term_interest = schedule.due_at_original_maturity_cents - principal_cents
+    moves = extension_months > 0
+    principal_moved = loan_count * principal_cents if moves else 0
+    interest_moved = loan_count * term_interest if moves else 0
+    leaving = loan_count * schedule.due_at_original_maturity_cents if moves else 0
+    arriving = loan_count * schedule.due_at_extended_maturity_cents
+    gap = loan_count * funding_cost_cents(principal_cents, cost_of_funds_bps, extension_months)
+    book = loan_count * principal_cents
+    share = Fraction(gap, book) if book else Fraction(0)
+    return PortfolioLiquidity(
+        label=ILLUSTRATIVE,
+        loan_count=loan_count,
+        extension_months=extension_months,
+        cost_of_funds_bps=cost_of_funds_bps,
+        principal_moved_cents=principal_moved,
+        interest_moved_cents=interest_moved,
+        amount_leaving_original_month_cents=leaving,
+        amount_due_at_extended_month_cents=arriving,
+        funding_gap_cents=gap,
+        book_cents=book,
+        gap_share_of_book=share,
+        note=CORRELATION_NOTE,
+    )
+
+
 def illustrative_break_even() -> list[dict]:
     """Break-even rows for the example loan. Every row is ILLUSTRATIVE."""
     rows = []

@@ -316,11 +316,19 @@ export function FarmerView({
               <p className="mt-3 text-sm text-muted">
                 {t(lang, "usualNow")}: {showMm(normalToDate(current?.cumulative_rainfall_mm, current?.rain_pct_of_normal), lang)}
               </p>
-              <p className="mt-4 text-sm text-muted">{t(lang, "chanceOf")}</p>
-              <p className="font-display text-6xl font-medium leading-none text-water">{showChance(current?.p_relief, lang)}</p>
-              <p className="mt-2 inline-block rounded-xl border border-water px-3 py-2 text-sm font-bold text-water">{t(lang, "advisory")}</p>
-              {week < 12 ? <p className="mt-2 text-sm text-muted">{t(lang, "rough")}</p> : null}
-              <p className="mt-2 text-sm leading-6 text-muted">{explanation || t(lang, "na")}</p>
+              {seasonal ? (
+                <p className="mt-4 text-sm leading-6" data-testid="v2-chance-note">
+                  The chance estimate is shown in the monthly example.
+                </p>
+              ) : (
+                <>
+                  <p className="mt-4 text-sm text-muted">{t(lang, "chanceOf")}</p>
+                  <p className="font-display text-6xl font-medium leading-none text-water">{showChance(current?.p_relief, lang)}</p>
+                  <p className="mt-2 inline-block rounded-xl border border-water px-3 py-2 text-sm font-bold text-water">{t(lang, "advisory")}</p>
+                  {week < 12 ? <p className="mt-2 text-sm text-muted">{t(lang, "rough")}</p> : null}
+                  <p className="mt-2 text-sm leading-6 text-muted">{explanation || t(lang, "na")}</p>
+                </>
+              )}
             </div>
           </div>
           {seasonal ? (

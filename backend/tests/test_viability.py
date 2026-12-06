@@ -9,6 +9,7 @@ import pytest
 
 from policy.bullet import extension_months
 from policy.viability import (
+    EXAMPLE_BOOK_LOANS,
     EXAMPLE_PRINCIPAL_CENTS,
     FREQUENCY_BASELINE,
     FROM_SOURCE,
@@ -21,6 +22,7 @@ from policy.viability import (
     break_even_delta_p,
     funding_brackets,
     lender_event,
+    portfolio_liquidity,
     present_value_cents,
 )
 
@@ -166,3 +168,51 @@ def test_labels_keep_the_source_rate_apart_from_the_illustrative_one():
 def test_break_even_rejects_a_missing_loss_or_exposure(kwargs):
     with pytest.raises(ValueError):
         break_even_delta_p(**kwargs)
+
+
+def reference_half_even(numerator: int, denominator: int) -> int:
+    """Independent of policy.viability. Nearest integer, exact half to even."""
+    quotient, remainder = divmod(numerator, denominator)
+    twice = remainder * 2
+    if twice < denominator:
+        return quotient
+    if twice > denominator:
+        return quotient + 1
+    return quotient if quotient % 2 == 0 else quotient + 1
+
+
+def reference_funding_gap(loans: int, principal: int, cost_of_funds_bps: int, months: int) -> int:
+    if months == 0 or principal == 0 or cost_of_funds_bps == 0:
+        return 0
+    return loans * reference_half_even(principal * cost_of_funds_bps * months, 120_000)
+
+
+def test_a_zone_moves_the_whole_book_together():
+    # 100 identical PHP 50,000 loans at 2% for 4 months. Written here.
+    # Term interest is 33,333 cents. A 1-month extension adds 8,334.
+    # Funding at 400 bps for 1, 2, and 3 months is 16,667, 33,333, and 50,000
+    # cents per loan. The book is 100 times the principal, not 100 times a frequency.
+    assert EXAMPLE_BOOK_LOANS == 100
+    book = 100 * PRINCIPAL
+    expected = {
+        1: (504_166_700, 1_666_700, Fraction(1_666_700, book)),
+        2: (505_000_000, 3_333_300, Fraction(3_333_300, book)),
+        3: (505_833_300, 5_000_000, Fraction(1, 100)),
+    }
+    for months, (due_later, gap, share) in expected.items():
+        row = portfolio_liquidity(100, PRINCIPAL, 200, 4, months, 400)
+        assert row.label == ILLUSTRATIVE
+        assert row.principal_moved_cents == book
+        assert row.interest_moved_cents == 100 * 33_333
+        assert row.amount_leaving_original_month_cents == 100 * 5_033_333
+        assert row.amount_due_at_extended_month_cents == due_later
+        assert row.funding_gap_cents == gap
+        assert row.funding_gap_cents == reference_funding_gap(100, PRINCIPAL, 400, months)
+        assert row.book_cents == book
+        assert row.gap_share_of_book == share
+        assert "perfectly correlated" in row.note
+        assert "liquidity cost" in row.note
+        quiet = portfolio_liquidity(100, PRINCIPAL, 200, 4, months, 0)
+        assert quiet.funding_gap_cents == 0
+        assert quiet.gap_share_of_book == 0
+        assert quiet.principal_moved_cents == book

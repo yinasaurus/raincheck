@@ -299,8 +299,8 @@ export function TrendChart({
     below: isNumber(line) && strictlyBelow(row.season_total_mm, line),
   }));
   const frame = useRef<HTMLDivElement>(null);
-  const [frameWidth, setFrameWidth] = useState(width ?? 800);
-  const narrow = frameWidth < 560;
+  const [frameWidth, setFrameWidth] = useState<number | null>(width ?? null);
+  const narrow = (frameWidth ?? 0) < 560;
   useEffect(() => {
     if (width) {
       setFrameWidth(width);
@@ -338,9 +338,9 @@ export function TrendChart({
     .join(". ");
 
   return (
-    <div>
-      <div className="h-80" role="img" aria-label={summary} ref={frame}>
-        <div className="h-full" inert>
+    <div className="min-w-0 max-w-full">
+      <div className="h-80 min-w-0 max-w-full" role="img" aria-label={summary} ref={frame}>
+        {frameWidth ? <div className="h-full" inert>
         <ResponsiveContainer width={width ?? "100%"} height={width ? 320 : "100%"}>
           <ComposedChart data={points} margin={{ top: 36, right: narrow ? 8 : 40, left: 8, bottom: 4 }}>
             <CartesianGrid stroke="#C3D5DA" vertical={false} />
@@ -414,7 +414,7 @@ export function TrendChart({
             {isNumber(line) ? <SeasonLabels points={points} line={line} lineText={lineText} /> : null}
           </ComposedChart>
         </ResponsiveContainer>
-        </div>
+        </div> : null}
       </div>
       <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-2 text-sm" style={{ color: ink }}>
         <li className="flex items-center gap-2">

@@ -269,6 +269,8 @@ describe("farmer view", () => {
     expect(text).toContain("Simulation on a local test chain");
     expect(text).toContain("Extension lengths are design placeholders, not tested against farm outcomes");
     expect(text).toContain("The explanation box is off in this mode");
+    expect(text).toContain("The chance estimate is shown in the monthly example");
+    expect(text).not.toContain("Chance of relief");
     expect(text).not.toContain("What does this chance mean?");
     expect(text).not.toContain("4,707.35");
     expect(text).toContain("Crop: wet-season rice, June to October");
@@ -279,6 +281,8 @@ describe("farmer view", () => {
     fireEvent.change(within(monthly.container).getByRole("slider", { name: "Week" }), { target: { value: "21" } });
     expect(monthly.container.textContent).toContain("4,707.35");
     expect(monthly.container.textContent).toContain("3,295.14");
+    expect(monthly.container.textContent).toContain("Chance of relief");
+    expect(monthly.container.textContent).not.toContain("The chance estimate is shown in the monthly example");
     expect(monthly.container.textContent).not.toContain("The due date moves 2 months");
     expect((within(monthly.container).getByRole("radio", { name: "Monthly instalments (v1 example)" }) as HTMLInputElement).checked).toBe(true);
     monthly.unmount();

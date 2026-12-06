@@ -71,3 +71,13 @@ Reading
 A longer grant never lowers the borrower's extra interest on these rows. A higher funding rate never raises the lender's net effect. Those are properties of this arithmetic.
 
 No default data and no loss data were used. The cost-of-funds rates and the default scenarios are illustrative. Interest during the extension is simple, which is the shape of the BSP rule against interest on interest. Whether that rule applies to a pre-agreed rainfall clause is UNVERIFIED, and it needs a legal check. The tier cuts are placeholders. The three historical relief years cannot test them: the shortfalls are about 8.7% in 2004 (1,243.9 mm), about 9.1% in 2017 (1,239.1 mm), and about 9.4% in 2003 (1,235 mm), each against 1,363.0 mm, and each of those sits in the same middle tier, 2 months. Nothing here shows that lenders would adopt relief.
+
+Portfolio liquidity. ILLUSTRATIVE. A rainfall trigger is a perfectly correlated event within a zone. If it fires, every identical loan maturing that month extends together. The per-loan study above multiplies one loan by a relief frequency. That is not this cost. The lender has to fund the whole book for the extension, or none of it. This is a liquidity cost the lender must be able to fund. It is not a finding that the lender can fund it.
+
+The worked book is 100 loans of the PHP 50,000 example at 200 basis points for 4 months. 100 is not a measured book. The book is 500,000,000 cents of principal. At the original month each loan was due 5,033,333 cents, of which 33,333 cents is interest. When the zone extends, that principal and that interest leave the original month. The amount due at the later month is the extended amount, including the extra interest.
+
+Tier 1 month. Principal moved 500,000,000 cents. Interest moved 3,333,300 cents. Cash leaving the original month 503,333,300 cents. Cash due at the later month 504,166,700 cents. Funding gap at 0 basis points: 0 cents, share of the book 0. Funding gap at 400 basis points: 1,666,700 cents, share 16667/5000000 of the book.
+Tier 2 months. The same principal and original interest move. Cash due later 505,000,000 cents. Funding gap at 0: 0. Funding gap at 400 basis points: 3,333,300 cents, share 33333/5000000 of the book.
+Tier 3 months. The same principal and original interest move. Cash due later 505,833,300 cents. Funding gap at 0: 0. Funding gap at 400 basis points: 5,000,000 cents, share 1/100 of the book.
+
+The funding gap is simple interest on the unpaid principal for the extension months, at the illustrative cost of funds, times 100. It is not a fraction of the gap. The share is that gap divided by the principal of the book.
