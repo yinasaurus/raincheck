@@ -50,6 +50,11 @@ class V2DemoBody(BaseModel):
     year: int = Field(..., ge=1900, le=2100, examples=[2004])
 
 
+def tier_for_observed(observed_tenths: int) -> int:
+    """Tier months for this demo's trigger. The displayed percentage is not an input."""
+    return extension_months_from_tenths(V2_TRIGGER_TENTHS, observed_tenths)
+
+
 def _severity_text(gap_bps: int) -> str:
     shown = (Decimal(gap_bps) / Decimal(100)).quantize(Decimal("0.1"), rounding=ROUND_HALF_UP)
     return f"{shown}%"
@@ -86,7 +91,7 @@ def v2_demo_run(
     observed = int(payload["season_total_tenths_mm"])
     below = bool(payload["below_trigger"])
     gap = shortfall_bps(V2_TRIGGER_TENTHS, observed)
-    months = extension_months_from_tenths(V2_TRIGGER_TENTHS, observed)
+    months = tier_for_observed(observed)
     created = _chain(lambda: client.create_loan(
         DEMO_BORROWER,
         V2_PRINCIPAL_CENTS,
