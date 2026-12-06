@@ -79,6 +79,27 @@ export interface DemoRun {
   summary?: ScheduleSummary;
   comparison_note?: string;
   example_relief?: { kind?: string; value?: number; start_month?: number; window_months?: number };
+  loan_mode?: "v2";
+  p_relief?: number | null;
+  severity_percent?: string;
+  tier_months?: number;
+  extension_months?: number;
+  due_at_original_maturity_cents?: number;
+  due_at_extended_maturity_cents?: number;
+  extra_interest_cents?: number;
+  design_choices?: {
+    tiers_and_cap?: string;
+    viability_label?: string;
+    viability_caveat?: string;
+    viability?: {
+      label?: string;
+      extension_months?: number;
+      cost_of_funds_bps?: number;
+      loss_given_default?: string;
+      per_event?: string;
+      per_loan_year?: string;
+    }[];
+  };
 }
 
 export interface RiskBody {

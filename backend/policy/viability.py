@@ -13,7 +13,7 @@ viable or that a lender would offer it.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from decimal import Decimal
+from decimal import Decimal, ROUND_HALF_UP
 from fractions import Fraction
 
 from policy.bullet import bullet_schedule, extension_months, simple_interest_cents
@@ -141,7 +141,7 @@ def borrower_event(
     """Extra simple interest, the date shift, and the amount due after the grant."""
     granted = extension_months(shortfall)
     schedule = bullet_schedule(principal_cents, annual_rate_bps, term_months, granted)
-    extra = schedule.due_at_extended_maturity_cents - schedule.due_at_original_maturity_cents
+    extra = schedule.extension_interest_cents
     return BorrowerEvent(
         extension_months=granted,
         extra_interest_cents=extra,
@@ -267,3 +267,46 @@ def sensitivity_rows() -> tuple[SensitivityRow, ...]:
                                 )
                             )
     return tuple(rows)
+
+
+def _threshold_sentence(delta_p: Fraction) -> str:
+    points = (Decimal(delta_p.numerator) / Decimal(delta_p.denominator)) * Decimal(100)
+    shown = points.quantize(Decimal("0.0001"), rounding=ROUND_HALF_UP)
+    return (
+        "The lender is better off only if relief lowers default by at least "
+        f"{shown} percentage points. This is not a finding that it does."
+    )
+
+
+def illustrative_break_even() -> list[dict]:
+    """Break-even rows for the example loan. Every row is ILLUSTRATIVE."""
+    rows = []
+    for shortfall in SHORTFALLS:
+        for cost_of_funds in funding_brackets(RATE_FROM_SOURCE_BPS):
+            for loss_given_default in LOSS_GIVEN_DEFAULT:
+                borrower = borrower_event(
+                    EXAMPLE_PRINCIPAL_CENTS, RATE_FROM_SOURCE_BPS, TERM_EXAMPLE_MONTHS, shortfall
+                )
+                lender = lender_event(
+                    EXAMPLE_PRINCIPAL_CENTS,
+                    RATE_FROM_SOURCE_BPS,
+                    TERM_EXAMPLE_MONTHS,
+                    shortfall,
+                    cost_of_funds,
+                    FREQUENCY_BASELINE,
+                    loss_given_default,
+                )
+                rows.append(
+                    {
+                        "label": ILLUSTRATIVE,
+                        "shortfall": str(shortfall),
+                        "extension_months": borrower.extension_months,
+                        "cost_of_funds_bps": cost_of_funds,
+                        "loss_given_default": str(loss_given_default),
+                        "relief_frequency": str(FREQUENCY_BASELINE),
+                        "net_cost_cents": lender.net_cost_cents,
+                        "per_event": _threshold_sentence(lender.break_even_delta_p),
+                        "per_loan_year": _threshold_sentence(lender.break_even_delta_p_per_loan_year),
+                    }
+                )
+    return rows

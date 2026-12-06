@@ -411,6 +411,16 @@ The API maps each history row with `relief_from_history_row`. The first event st
 
 `summary.payment_saved_first_relief_month_cents` is the cash difference on the first relieved installment. `summary.extra_cost_cents` is total paid after minus total paid before. It is usually positive: the principal is not forgiven, and a smaller payment now means more interest later. The first due date in the demo is 1 November of the replayed year.
 
+## Seasonal loan mode (v2)
+
+The farmer view can switch from the monthly example to a seasonal loan with one payment at harvest. The monthly example stays the default. This mode is on the `v2` branch. It is not merged into `main`.
+
+It models a PHP 50,000 production loan at 2% a year for 4 months, the worked example in the ERCA-RCEF credit brochure (see `docs/loan_structures.txt`). The 2% direct farmer rate and that example are from the brochure. Other rates and terms are unverified. The production facility in that brochure is a two-year line drawn on a 180-day promissory note. The note is the production borrower's note. The two-year piece is the lender's line.
+
+The route is `POST /api/v2/demo/run`. It creates a fresh loan on the existing contract, unchanged: principal 5,000,000 cents, 200 basis points, 4 months, trigger 13,630 tenths of a millimetre, no payment cut, and a deferral cap of 3 months. If the season total in the evidence file is strictly below that trigger, the oracle records a DEFERRAL. The contract's deferral months are the extension. The tier is 1 month under 5% short, 2 months from 5% through 10% inclusive, and 3 months over 10%, capped at 3. Those cuts and the cap are design placeholders. They were not fitted, and the three historical relief years all fall in the 2-month tier, so they cannot test the cuts. A model score is not an input. A season that is not below the line sends no relief transaction.
+
+`GET /api/v2/loans/{id}` reads that loan and its relief history. The v1 routes are unchanged. The break-even figures shown to the lender are labelled illustrative. They are not evidence that relief is viable or that a lender would offer it. `docs/viability_v2.txt` lists the assumptions.
+
 ## Limits, stated here on purpose
 
 - RainCheck covers ONE crop in ONE season: wet-season rice (June to October). It does not cover multi-year crops such as coconut or fruit trees, the dry-season rice crop, or losses from typhoons, floods, pests or disease. We chose a single-season crop on purpose: one planting-to-harvest cycle makes a season-total rainfall rule easier to define and to check.

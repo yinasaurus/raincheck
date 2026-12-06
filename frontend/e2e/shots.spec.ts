@@ -19,6 +19,9 @@ const stems = [
   "limits",
   "farmer-answer",
   "api-down",
+  "farmer-v2-2004",
+  "farmer-v2-2020",
+  "lender-v2",
 ];
 
 test("capture the farmer and lender screens", async ({ page }) => {
@@ -56,6 +59,25 @@ test("capture the farmer and lender screens", async ({ page }) => {
   await expect(page.getByTestId("season-banner")).toContainText("No relief this season");
   await shot(page, page.getByTestId("replay"), "farmer-2020");
   expect(await pageOverflow(page)).toEqual([]);
+
+  await page.getByRole("radio", { name: "Seasonal loan, one payment at harvest (v2)" }).check();
+  await runYear(page, "2004");
+  await scrub(page, "21");
+  await expect(page.getByTestId("season-banner")).toContainText("The due date moves 2 months");
+  await expect(page.getByTestId("v2-payments")).toContainText("50,333.33");
+  await expect(page.getByTestId("v2-assistant-note")).toBeVisible();
+  await shot(page, page.getByTestId("replay"), "farmer-v2-2004");
+  await page.getByRole("button", { name: "See the public record" }).click();
+  await expect(page.getByTestId("v2-card")).toContainText("DEFERRAL, 2 months");
+  await page.getByTestId("v2-card").getByRole("button", { name: "Verify" }).click();
+  await expect(page.getByTestId("v2-verify-result")).toContainText("Match", { timeout: 20000 });
+  await shot(page, page.getByTestId("v2-card"), "lender-v2");
+  await page.getByRole("button", { name: "Farmer" }).click();
+  await runYear(page, "2020");
+  await scrub(page, "21");
+  await expect(page.getByTestId("season-banner")).toContainText("No relief this season");
+  await expect(page.getByTestId("v2-payments")).toContainText("The due date does not move.");
+  await shot(page, page.getByTestId("replay"), "farmer-v2-2020");
 
   await captureApiDown(page);
   assertUniqueScreenshots();

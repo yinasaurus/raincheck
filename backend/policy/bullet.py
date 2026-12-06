@@ -16,8 +16,10 @@ and no fee.
 
 bullet_schedule prices a single repayment of that principal. The amount due at
 a horizon is principal plus one simple-interest product for that horizon.
-The extension argument is a grant already produced by extension_months, so the
-tier bands and the cap are not reimplemented here.
+Extension interest is the extended product minus the original product, so
+principal plus original interest plus extension interest equals the extended
+amount exactly. The extension argument is a grant already produced by
+extension_months, so the tier bands and the cap are not reimplemented here.
 
 Not wired into the demo or the contract.
 """
@@ -138,10 +140,11 @@ def bullet_schedule(
     if extension_months > largest_grant:
         raise ValueError("extension exceeds the cap")
     term_interest = simple_interest_cents(principal_cents, annual_rate_bps, term_months)
-    extension_interest = simple_interest_cents(principal_cents, annual_rate_bps, extension_months)
     full_interest = simple_interest_cents(
         principal_cents, annual_rate_bps, term_months + extension_months
     )
+    # Difference of the two rounded products, not a third rounding of the extension alone.
+    extension_interest = full_interest - term_interest
     due_at_extended = principal_cents + full_interest + PENALTY_CENTS + FEE_CENTS
     return BulletSchedule(
         due_at_original_maturity_cents=principal_cents + term_interest,

@@ -95,6 +95,75 @@ test("the farmer flow works from the keyboard", async ({ page }) => {
   await expect(page.getByRole("slider", { name: "Week" })).not.toHaveValue("2", { timeout: 5000 });
 });
 
+test("the seasonal loan works from the keyboard", async ({ page }) => {
+  await openFarmer(page);
+  await focusRadio(page, "Monthly instalments (v1 example)");
+  await page.keyboard.press("ArrowDown");
+  await expect(page.getByRole("radio", { name: "Seasonal loan, one payment at harvest (v2)" })).toBeChecked();
+  await focusByText(page, "2004");
+  await page.keyboard.press("Enter");
+  await focusByText(page, "Run this season");
+  await page.keyboard.press("Enter");
+  await expect(page.getByTestId("replay")).toHaveAttribute("data-year", "2004", { timeout: 180000 });
+  await focusByLabel(page, "Week");
+  await page.keyboard.press("End");
+  await expect(page.getByRole("slider", { name: "Week" })).toHaveValue("21");
+  await expect(page.getByTestId("season-banner")).toContainText("The due date moves 2 months");
+  await expect(page.getByTestId("v2-payments")).toContainText("50,500.00");
+  await expect(page.getByTestId("v2-assistant-note")).toBeVisible();
+  await expect(page.getByRole("button", { name: "What does this chance mean?" })).toHaveCount(0);
+  await focusByText(page, "2020");
+  await page.keyboard.press("Enter");
+  await focusByText(page, "Run this season");
+  await page.keyboard.press("Enter");
+  await expect(page.getByTestId("replay")).toHaveAttribute("data-year", "2020", { timeout: 180000 });
+  await focusByLabel(page, "Week");
+  await page.keyboard.press("End");
+  await expect(page.getByTestId("season-banner")).toContainText("No relief this season");
+  await expect(page.getByTestId("v2-payments")).toContainText("The due date does not move.");
+});
+
+test("axe finds no serious issues on the seasonal loan at 390 and 1280", async ({ page }) => {
+  await openFarmer(page);
+  await page.getByRole("radio", { name: "Seasonal loan, one payment at harvest (v2)" }).check();
+  await runYear(page, "2004");
+  await page.getByRole("slider", { name: "Week" }).fill("21");
+  await expect(page.getByTestId("season-banner")).toContainText("The due date moves 2 months");
+  const found = [];
+  for (const width of [390, 1280]) {
+    await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
+    const results = await new AxeBuilder({ page }).analyze();
+    for (const violation of results.violations) {
+      found.push({
+        width,
+        view: "seasonal-farmer",
+        id: violation.id,
+        impact: violation.impact,
+        help: violation.help,
+        nodes: violation.nodes.slice(0, 3).map((node) => node.target.join(" ")),
+      });
+    }
+  }
+  await page.getByRole("button", { name: "See the public record" }).click();
+  await expect(page.getByTestId("v2-card")).toContainText("ILLUSTRATIVE");
+  for (const width of [390, 1280]) {
+    await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
+    const results = await new AxeBuilder({ page }).analyze();
+    for (const violation of results.violations) {
+      found.push({
+        width,
+        view: "seasonal-lender",
+        id: violation.id,
+        impact: violation.impact,
+        help: violation.help,
+        nodes: violation.nodes.slice(0, 3).map((node) => node.target.join(" ")),
+      });
+    }
+  }
+  console.log(`AXE_V2 ${JSON.stringify(found)}`);
+  expect(found).toEqual([]);
+});
+
 test("axe finds no serious issues at 390 and 1280", async ({ page }) => {
   await openFarmer(page);
   await expect(page.getByText("wet-season rice (June to October)")).toBeVisible();
@@ -233,6 +302,20 @@ async function focusByText(page: Page, text: string) {
     await page.keyboard.press("Tab");
   }
   throw new Error(`Tab did not reach ${text}`);
+}
+
+async function focusRadio(page: Page, name: string) {
+  for (let step = 0; step < 40; step += 1) {
+    const matched = await page.evaluate((wanted) => {
+      const el = document.activeElement;
+      if (!(el instanceof HTMLInputElement) || el.type !== "radio") return false;
+      const label = el.labels?.[0]?.textContent ?? el.getAttribute("aria-label") ?? "";
+      return label.replace(/\s+/g, " ").includes(wanted);
+    }, name);
+    if (matched) return;
+    await page.keyboard.press("Tab");
+  }
+  throw new Error(`Tab did not reach ${name}`);
 }
 
 async function focusByLabel(page: Page, label: string) {

@@ -228,6 +228,83 @@ describe("farmer view", () => {
     expect(withoutRawProbability("The chance is 0.9600. Rainfall is 90.0% of normal.")).toBe("Rainfall is 90.0% of normal.");
   });
 
+  it("shows the seasonal loan and keeps the monthly example as the default", () => {
+    vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });
+    const base = props("en", true);
+    const seasonalDemo: DemoRun = {
+      ...base.demo,
+      loan_mode: "v2",
+      loan: { principal_cents: 5_000_000, annual_rate_bps: 200, term_months: 4, id: 7 },
+      oracle: { relief_applied: true, relief_kind: "DEFERRAL", relief_value: 2, evidence_hash: "0xevidence", tx_hash: "0xabc" },
+      severity_percent: "8.7%",
+      tier_months: 2,
+      extension_months: 2,
+      due_at_original_maturity_cents: 5_033_333,
+      due_at_extended_maturity_cents: 5_050_000,
+      extra_interest_cents: 16_667,
+      design_choices: {
+        tiers_and_cap: "Tiers and the cap are placeholders, not fitted.",
+        viability_label: "ILLUSTRATIVE",
+        viability_caveat: "ILLUSTRATIVE. No default data were used.",
+        viability: [
+          {
+            label: "ILLUSTRATIVE",
+            extension_months: 2,
+            cost_of_funds_bps: 400,
+            loss_given_default: "1",
+            per_event: "The lender is better off only if relief lowers default by at least 0.3333 percentage points. This is not a finding that it does.",
+            per_loan_year: "The lender is better off only if relief lowers default by at least 0.0385 percentage points. This is not a finding that it does.",
+          },
+        ],
+      },
+    };
+    const seasonal = render(<FarmerView {...base} loanType="v2" demo={seasonalDemo} />);
+    fireEvent.change(within(seasonal.container).getByRole("slider", { name: "Week" }), { target: { value: "21" } });
+    const text = seasonal.container.textContent ?? "";
+    expect(text).toContain("The due date moves 2 months");
+    expect(text).toContain("50,333.33");
+    expect(text).toContain("50,500.00");
+    expect(text).toContain("166.67");
+    expect(text).toContain("Example loan: PHP 50,000 at 2% a year, 4 months (ERCA-RCEF example)");
+    expect(text).toContain("Simulation on a local test chain");
+    expect(text).toContain("Extension lengths are design placeholders, not tested against farm outcomes");
+    expect(text).toContain("The explanation box is off in this mode");
+    expect(text).not.toContain("What does this chance mean?");
+    expect(text).not.toContain("4,707.35");
+    expect(text).toContain("Crop: wet-season rice, June to October");
+    expect(BANNED_WORDS.test(text)).toBe(false);
+    seasonal.unmount();
+
+    const monthly = render(<FarmerView {...base} loanType="v1" />);
+    fireEvent.change(within(monthly.container).getByRole("slider", { name: "Week" }), { target: { value: "21" } });
+    expect(monthly.container.textContent).toContain("4,707.35");
+    expect(monthly.container.textContent).toContain("3,295.14");
+    expect(monthly.container.textContent).not.toContain("The due date moves 2 months");
+    expect((within(monthly.container).getByRole("radio", { name: "Monthly instalments (v1 example)" }) as HTMLInputElement).checked).toBe(true);
+    monthly.unmount();
+
+    const quiet: DemoRun = { ...seasonalDemo, year: 2020, rainfall_line: { ...seasonalDemo.rainfall_line, fired: false, observed_rainfall_mm: 1653.8 }, extension_months: 0, tier_months: 0, extra_interest_cents: 0, due_at_extended_maturity_cents: 5_033_333, oracle: { relief_applied: false } };
+    const none = render(<FarmerView {...base} loanType="v2" demo={quiet} />);
+    fireEvent.change(within(none.container).getByRole("slider", { name: "Week" }), { target: { value: "21" } });
+    expect(none.container.textContent).toContain("No relief this season");
+    expect(none.container.textContent).toContain("The due date does not move.");
+    none.unmount();
+
+    const lender = render(
+      <LenderView lang="en" demo={seasonalDemo} backtest={null} validation={null} risk={null} runStatus={null} />,
+    );
+    const card = within(lender.getByTestId("v2-card"));
+    expect(card.getByText(/Severity: 8\.7%/)).toBeTruthy();
+    expect(card.getByText(/Tier: 2 months/)).toBeTruthy();
+    expect(lender.container.textContent).toContain("DEFERRAL, 2 months");
+    expect(lender.container.textContent).toContain("deferral months record this extension");
+    expect(lender.container.textContent).toContain("ILLUSTRATIVE");
+    expect(lender.container.textContent).toContain("better off only if relief lowers default");
+    expect(lender.container.textContent).toContain("not a finding");
+    lender.unmount();
+    vi.unstubAllGlobals();
+  });
+
   it("shows the record-service message on 503 and plain words on 409", () => {
     const down = render(<FarmerView {...props("en", false)} runStatus={503} />);
     expect(down.container.textContent).toContain("The record service is not running");

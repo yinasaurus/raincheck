@@ -78,6 +78,16 @@ export async function runDemo(year: number): Promise<DemoRun> {
   return { ...rest, weekly: (weekly ?? []).map(dropDeprecatedWeek) };
 }
 
+export async function runSeasonalDemo(year: number): Promise<DemoRun> {
+  const body = await request<DemoRun & { weekly: WeekRow[] }>("/api/v2/demo/run", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ year }),
+  });
+  const { weekly, ...rest } = body;
+  return { ...rest, weekly: (weekly ?? []).map(dropDeprecatedWeek) };
+}
+
 export function getTriggerCompare<T>(threshold: number): Promise<T> {
   return request<T>(`/api/trigger-compare?threshold=${threshold}`);
 }

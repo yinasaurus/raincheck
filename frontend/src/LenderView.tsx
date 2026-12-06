@@ -13,6 +13,17 @@ import type { BacktestBody, BacktestRow, DemoRun, EvidenceCheck, RiskBody, Valid
 const SKILL_WEEKS = ["4", "8", "12", "16", "21"];
 type SortKey = "year" | "total" | "fired" | "alarm";
 
+function seasonalBreakEven(demo: DemoRun): string {
+  const rows = demo.design_choices?.viability ?? [];
+  const months = isNumber(demo.extension_months) && demo.extension_months > 0 ? demo.extension_months : 2;
+  const row = rows.find(
+    (item) => item.extension_months === months && item.cost_of_funds_bps === 400 && item.loss_given_default === "1",
+  );
+  if (!row?.per_event) return "No illustrative break-even row for this tier.";
+  const scope = demo.extension_months && demo.extension_months > 0 ? "This season's tier." : "This season was not extended. The row is the 2-month placeholder.";
+  return `${scope} ${row.per_event} Per loan-year: ${row.per_loan_year ?? ""}`;
+}
+
 function tags(year: number, lang: Lang): string[] {
   const marks: string[] = [];
   if (year === 2004 || year === 2017 || year === 2020) marks.push(t(lang, "demoTag"));
@@ -125,6 +136,34 @@ export function LenderView({
   return (
     <div className="space-y-6">
       {statusMessage(runStatus, lang) ? <p role="alert" className="text-sm text-ink">{statusMessage(runStatus, lang)}</p> : null}
+
+      {demo?.loan_mode === "v2" ? (
+        <section className="rounded-2xl border border-line bg-panel p-4" data-testid="v2-card">
+          <h2 className="font-display text-2xl font-bold text-water">Seasonal loan</h2>
+          <p className="mt-2 text-sm">Severity: {demo.severity_percent ?? t(lang, "na")}</p>
+          <p className="text-sm">Tier: {isNumber(demo.tier_months) ? `${demo.tier_months} months` : t(lang, "na")}</p>
+          <p className="mt-2 text-sm leading-6">
+            {demo.oracle?.relief_applied
+              ? `On-chain record: DEFERRAL, ${demo.oracle.relief_value} months. The contract's deferral months record this extension.`
+              : "No deferral was recorded. The contract's deferral months record an extension when relief is applied."}
+          </p>
+          <p className="text-sm">
+            Evidence: <CopyButton value={demo.oracle?.evidence_hash} lang={lang} />
+          </p>
+          <button type="button" onClick={() => void verify()} disabled={!demo.oracle?.evidence_hash || checking} className="mt-2 min-h-11 rounded-xl border border-water px-4 text-water disabled:opacity-50">
+            {checking ? t(lang, "verifying") : t(lang, "verify")}
+          </button>
+          {check ? (
+            <p data-testid="v2-verify-result">
+              {check.matches ? t(lang, "match") : t(lang, "mismatch")} {check.recomputed_hash || t(lang, "na")}
+            </p>
+          ) : null}
+          <p className="mt-3 text-sm font-bold">{demo.design_choices?.viability_label ?? "ILLUSTRATIVE"}</p>
+          <p className="text-sm leading-6">{demo.design_choices?.tiers_and_cap}</p>
+          <p className="text-sm leading-6">{seasonalBreakEven(demo)}</p>
+          <p className="text-sm leading-6">{demo.design_choices?.viability_caveat}</p>
+        </section>
+      ) : null}
 
       <section className="rounded-2xl border border-line bg-panel p-4">
         <h2 className="font-display font-bold text-water text-2xl">{t(lang, "terms")}</h2>

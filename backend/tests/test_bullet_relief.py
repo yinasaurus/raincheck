@@ -157,12 +157,12 @@ def test_principal_is_repaid_exactly_and_the_extra_is_simple_interest():
     for principal, rate, term, extension in cases:
         schedule = bullet_schedule(principal, rate, term, extension)
         term_interest = reference_simple_interest_cents(principal, rate, term)
-        extension_interest = reference_simple_interest_cents(principal, rate, extension)
         full_interest = reference_simple_interest_cents(principal, rate, term + extension)
         assert schedule.due_at_original_maturity_cents - term_interest == principal
         assert schedule.due_at_extended_maturity_cents - full_interest == principal
-        assert schedule.extension_interest_cents == extension_interest
-        assert abs(schedule.total_paid_cents - (principal + full_interest)) <= 1
+        assert schedule.extension_interest_cents == full_interest - term_interest
+        assert schedule.due_at_original_maturity_cents + schedule.extension_interest_cents == schedule.due_at_extended_maturity_cents
+        assert schedule.total_paid_cents == principal + full_interest
         assert schedule.penalty_cents == 0
         assert schedule.fee_cents == 0
 
@@ -177,6 +177,21 @@ def test_rcef_style_four_month_loan_is_333_33_not_the_philrice_peso():
     assert schedule.due_at_extended_maturity_cents == 5_033_333
     assert schedule.total_paid_cents == 5_033_333
     assert 5_033_333 - 5_000_000 == 33_333
+
+
+def test_one_month_extension_interest_is_the_rounded_difference():
+    # PHP 50,000 at 2% for 4 months, plus 1 month.
+    # Interest for 4 months is 33,333. Interest for 5 months is 41,667.
+    # The extension is 8,334. Interest for 1 month alone is 8,333.
+    schedule = bullet_schedule(5_000_000, 200, 4, 1)
+    assert schedule.due_at_original_maturity_cents == 5_033_333
+    assert schedule.due_at_extended_maturity_cents == 5_041_667
+    assert schedule.extension_interest_cents == 8_334
+    assert reference_simple_interest_cents(5_000_000, 200, 1) == 8_333
+    assert (
+        schedule.due_at_original_maturity_cents + schedule.extension_interest_cents
+        == schedule.due_at_extended_maturity_cents
+    )
 
 
 def test_schedule_matches_a_written_extended_result():

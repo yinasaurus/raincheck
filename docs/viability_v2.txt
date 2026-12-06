@@ -16,7 +16,7 @@ Parameters
 - Loss given default 2/5 and 1. ILLUSTRATIVE.
 - Default probability 1/50, 1/20, and 1/10. ILLUSTRATIVE. The break-even formula does not use them.
 
-Borrower, per event, on the PHP 50,000 example at 200 basis points. Extra interest is the extended amount due minus the original amount due. The date shift is the grant in months.
+Borrower, per event, on the PHP 50,000 example at 200 basis points. Extra interest is interest for the original term plus the extension, minus interest for the original term. Each product is rounded once, half to even. The date shift is the grant in months. On this example a 1-month grant is 8,334 cents. Interest for one month alone is 8,333 cents. The 6-month term's 1-month grant stays 8,333 cents.
 
 Shortfall 3%, 4-month term. Grant 1 month. Extra interest 8,334 cents. Due at month 5 is 5,041,667 cents.
 Shortfall 7%, 4-month term. Grant 2 months. Extra interest 16,667 cents. Due at month 6 is 5,050,000 cents.

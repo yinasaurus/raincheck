@@ -80,6 +80,8 @@ export function FarmerView({
   seasonTotal,
   paymentLine,
   onOpenRecord,
+  loanType = "v1",
+  onLoanType = () => undefined,
 }: {
   lang: Lang;
   years: DemoYear[];
@@ -92,6 +94,8 @@ export function FarmerView({
   seasonTotal: number | null;
   paymentLine: number | null;
   onOpenRecord: () => void;
+  loanType?: "v1" | "v2";
+  onLoanType?: (next: "v1" | "v2") => void;
 }) {
   const [week, setWeek] = useState(1);
   const [playing, setPlaying] = useState(false);
@@ -174,6 +178,7 @@ export function FarmerView({
     setRain(next);
     setSim(null);
     setSimError(null);
+    if (demo?.loan_mode === "v2") return;
     if (!isNumber(line) || !strictlyBelow(next, line) || !demo?.loan || !demo.example_relief) return;
     const relief = demo.example_relief;
     if (!isNumber(demo.loan.principal_cents) || !isNumber(demo.loan.annual_rate_bps) || !isNumber(demo.loan.term_months)) return;
@@ -202,12 +207,33 @@ export function FarmerView({
       : null;
   const endMonth = demo?.summary?.relief_months;
   const baseMonth = demo?.summary?.baseline_months;
+  const seasonal = demo?.loan_mode === "v2";
+  const extensionMonths = seasonal && isNumber(demo?.extension_months) ? demo.extension_months : 0;
+  const dueDateSentence =
+    extensionMonths <= 0
+      ? "The due date does not move."
+      : extensionMonths === 1
+        ? "The due date moves 1 month"
+        : `The due date moves ${extensionMonths} months`;
 
   return (
     <div className="space-y-6">
       <section>
         <h2 className="font-display text-2xl font-bold text-water">{t(lang, "pick")}</h2>
         <p className="mt-1 text-sm leading-6 text-muted">{t(lang, "cropLine")}</p>
+        <fieldset className="mt-3">
+          <legend className="text-sm text-muted">Loan type</legend>
+          <div className="mt-2 grid gap-2 sm:grid-cols-2">
+            <label className="flex min-h-11 items-center gap-2 rounded-xl border border-line px-3 text-sm">
+              <input type="radio" name="loan-type" value="v1" checked={loanType === "v1"} onChange={() => onLoanType("v1")} />
+              Monthly instalments (v1 example)
+            </label>
+            <label className="flex min-h-11 items-center gap-2 rounded-xl border border-line px-3 text-sm">
+              <input type="radio" name="loan-type" value="v2" checked={loanType === "v2"} onChange={() => onLoanType("v2")} />
+              Seasonal loan, one payment at harvest (v2)
+            </label>
+          </div>
+        </fieldset>
         {years.length === 0 ? <p className="mt-2 text-sm text-muted">{t(lang, "empty")}</p> : null}
         <div className="mt-3 grid gap-3 sm:grid-cols-3">
           {years.map((item) => (
@@ -297,7 +323,13 @@ export function FarmerView({
               <p className="mt-2 text-sm leading-6 text-muted">{explanation || t(lang, "na")}</p>
             </div>
           </div>
-          {shownLang(lang) === "en" ? <AskSeason season={demo.year} week={week} loanId={demo.loan?.id} /> : null}
+          {seasonal ? (
+            <p className="text-sm leading-6" data-testid="v2-assistant-note">
+              The explanation box is off in this mode. Its notes describe the monthly example.
+            </p>
+          ) : shownLang(lang) === "en" ? (
+            <AskSeason season={demo.year} week={week} loanId={demo.loan?.id} />
+          ) : null}
 
           <ChartSwitch
             lang={lang}
@@ -343,20 +375,46 @@ export function FarmerView({
               <SeasonBar observed={isNumber(demo.rainfall_line?.observed_rainfall_mm) ? demo.rainfall_line.observed_rainfall_mm : null} line={line} />
               <h3 className="font-display text-2xl font-bold">{fired === true ? t(lang, "reliefApplied") : t(lang, "outcome")}</h3>
               <p className="text-sm leading-6">
-                {fired === true && reliefWindow.count > 0 && reliefWindow.percent !== null
-                  ? reliefSentence(lang, reliefWindow.count, reliefWindow.percent)
-                  : fired === false
-                    ? t(lang, "noRelief")
-                    : t(lang, "na")}
+                {seasonal
+                  ? fired === true
+                    ? dueDateSentence
+                    : fired === false
+                      ? t(lang, "noRelief")
+                      : t(lang, "na")
+                  : fired === true && reliefWindow.count > 0 && reliefWindow.percent !== null
+                    ? reliefSentence(lang, reliefWindow.count, reliefWindow.percent)
+                    : fired === false
+                      ? t(lang, "noRelief")
+                      : t(lang, "na")}
               </p>
               <p className="text-sm leading-6">{t(lang, "depends")}</p>
-              {fired === true ? <p className="text-sm leading-6">{t(lang, "debtMoves")}</p> : null}
+              {fired === true && !seasonal ? <p className="text-sm leading-6">{t(lang, "debtMoves")}</p> : null}
               <p className="text-sm">
                 {showMm(demo.rainfall_line?.observed_rainfall_mm, lang)} / {showMm(line, lang)}
               </p>
             </div>
           ) : null}
 
+          {seasonal ? (
+            <div data-testid="v2-payments">
+              <h3 className="font-display text-xl font-bold text-water">One payment at harvest</h3>
+              <p className="text-sm">Example loan: PHP 50,000 at 2% a year, 4 months (ERCA-RCEF example)</p>
+              <p className="text-sm">Simulation on a local test chain</p>
+              <p className="text-sm">Extension lengths are design placeholders, not tested against farm outcomes</p>
+              <p className="mt-2 text-sm">Amount due at harvest</p>
+              <p className="font-display text-3xl font-medium text-water">
+                {isNumber(demo.due_at_original_maturity_cents) ? formatAmount(demo.due_at_original_maturity_cents) : t(lang, "na")}
+              </p>
+              <p className="mt-2 text-sm leading-6">{dueDateSentence}</p>
+              <p className="mt-2 text-sm">Amount due at the new date</p>
+              <p className="font-display text-3xl font-medium text-water">
+                {isNumber(demo.due_at_extended_maturity_cents) ? formatAmount(demo.due_at_extended_maturity_cents) : t(lang, "na")}
+              </p>
+              <p className="mt-2 text-sm">
+                Extra interest: {isNumber(demo.extra_interest_cents) ? formatAmount(demo.extra_interest_cents) : t(lang, "na")}
+              </p>
+            </div>
+          ) : (
           <div>
             <h3 className="font-display text-xl font-bold text-water">{t(lang, "payments")}</h3>
             {demo.loan?.principal_cents === 10_000_000 ? <p className="text-sm">{t(lang, "exampleLoan")}</p> : null}
@@ -376,6 +434,7 @@ export function FarmerView({
               {isNumber(endMonth) && isNumber(baseMonth) && endMonth !== baseMonth ? ` ${t(lang, "insteadOf")} ${baseMonth}` : ""}
             </p>
           </div>
+          )}
 
           <button type="button" onClick={onOpenRecord} className="min-h-11 rounded-xl border border-water px-4 text-sm text-water">
             {t(lang, "seeRecord")}
@@ -400,15 +459,19 @@ export function FarmerView({
         </label>
         {shownLang(lang) === "en" ? <WhatIfText onPick={(millimetres) => void onRain(millimetres)} /> : null}
         <p className="mt-2 text-sm">
-          {matchedRelief
-            ? matchedRelief
-            : matchesReplay && fired === false
-              ? t(lang, "noRelief")
-              : !isNumber(line)
-                ? t(lang, "na")
-                : strictlyBelow(rain, line)
-                  ? t(lang, "wouldRelief")
-                  : t(lang, "wouldNot")}
+          {seasonal
+            ? matchesReplay
+              ? dueDateSentence
+              : "This slider does not reprice the seasonal loan."
+            : matchedRelief
+              ? matchedRelief
+              : matchesReplay && fired === false
+                ? t(lang, "noRelief")
+                : !isNumber(line)
+                  ? t(lang, "na")
+                  : strictlyBelow(rain, line)
+                    ? t(lang, "wouldRelief")
+                    : t(lang, "wouldNot")}
         </p>
         {matchesReplay && fired === true ? <p className="text-sm">{t(lang, "depends")}</p> : null}
         {statusMessage(simError, lang) ? <p className="text-sm text-ink">{statusMessage(simError, lang)}</p> : null}

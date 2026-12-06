@@ -212,5 +212,7 @@ def _call(func):
 
 
 from app.loans import router as loans_router
+from app.v2_routes import router as v2_router
 
 app.include_router(loans_router)
+app.include_router(v2_router)

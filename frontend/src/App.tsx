@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { ApiError, getBacktest, getDemoYears, getRegion, getRisk, getValidation, runDemo } from "./api";
+import { ApiError, getBacktest, getDemoYears, getRegion, getRisk, getValidation, runDemo, runSeasonalDemo } from "./api";
 import { filipinoEnabled, shownLang, t, type Lang } from "./copy";
 import { FarmerView } from "./FarmerView";
 import { LenderView } from "./LenderView";
@@ -22,6 +22,7 @@ export default function App() {
   const [selectedYear, setSelectedYear] = useState<number | null>(null);
   const [demo, setDemo] = useState<DemoRun | null>(null);
   const [sessionRelief, setSessionRelief] = useState<DemoRun | null>(null);
+  const [loanType, setLoanType] = useState<"v1" | "v2">("v1");
   const [running, setRunning] = useState(false);
   const [runStatus, setRunStatus] = useState<number | null>(null);
 
@@ -54,7 +55,7 @@ export default function App() {
     setRunning(true);
     setRunStatus(null);
     try {
-      const next = await runDemo(selectedYear);
+      const next = loanType === "v2" ? await runSeasonalDemo(selectedYear) : await runDemo(selectedYear);
       setDemo(next);
       if (next.oracle?.relief_applied && next.oracle.tx_hash) setSessionRelief(next);
     } catch (error) {
@@ -124,6 +125,11 @@ export default function App() {
               seasonTotal={isNumber(seasonTotal) ? seasonTotal : null}
               paymentLine={paymentLine}
               onOpenRecord={() => setAudience("lender")}
+              loanType={loanType}
+              onLoanType={(next) => {
+                setLoanType(next);
+                setDemo(null);
+              }}
             />
           ) : (
             <LenderView lang={language} demo={demo} backtest={backtest} validation={validation} risk={risk} runStatus={runStatus} sessionRelief={sessionRelief} />

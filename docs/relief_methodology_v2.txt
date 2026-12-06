@@ -3,7 +3,7 @@ Read from backend/policy/bullet.py and backend/policy/config.py. Each statement 
 
 Money
 
-[IMPLEMENTED] Amounts are integer cents. Simple interest is one product, principal cents times annual_rate_bps times months, divided by 120,000. _round_half_even in backend/policy/bullet.py rounds that product once, to the nearest cent, and an exact half rounds to the even integer. A second call for a different month count is a separate product. Adding the rounded term interest to the rounded extension interest can differ by one cent from the single product for term plus extension.
+[IMPLEMENTED] Amounts are integer cents. Simple interest is one product, principal cents times annual_rate_bps times months, divided by 120,000. _round_half_even in backend/policy/bullet.py rounds that product once, to the nearest cent, and an exact half rounds to the even integer. A second call for a different month count is a separate product. Extension interest is interest for the term plus the extension, minus interest for the term. Each of those is rounded once. Principal plus original interest plus extension interest equals the amount due at the extended maturity exactly. Interest for one month alone can differ by one cent from that difference. On the PHP 50,000 example at 2% for 4 months, one extra month is 8,334 cents, and one month alone is 8,333 cents.
 
 [IMPLEMENTED] simple_interest_cents returns 0 when the principal, the rate, or the months are 0. Negative principal, rate, or months raise ValueError.
 
@@ -21,7 +21,7 @@ Bullet schedule
 
 [IMPLEMENTED] bullet_schedule(principal_cents, annual_rate_bps, term_months, extension_months) prices one repayment of the principal. The extension argument is a grant already chosen by extension_months. The schedule calls that function to reject a grant larger than a full high-band grant, and it calls simple_interest_cents for every interest figure. It does not contain its own band thresholds or its own rounding.
 
-[IMPLEMENTED] Amount due at original maturity is principal plus simple interest for term_months. Extension interest is simple interest for extension_months alone. Amount due at extended maturity is principal plus simple interest for term_months plus extension_months, one product. Total paid is that extended amount plus the penalty and the fee. With both at 0, total paid is the extended amount. Principal is inside the amount due, not forgiven and not reduced.
+[IMPLEMENTED] Amount due at original maturity is principal plus simple interest for term_months. Extension interest is simple interest for term_months plus extension_months, minus simple interest for term_months. Amount due at extended maturity is principal plus simple interest for the combined months, one product. Total paid is that extended amount plus the penalty and the fee. With both at 0, total paid is the extended amount. Principal is inside the amount due, not forgiven and not reduced.
 
 [IMPLEMENTED] A zero extension makes the extended amount equal the original amount, and the extension interest is 0. A term of 0 or a negative extension is rejected. An extension above the cap function's largest grant is rejected.
 
@@ -42,8 +42,8 @@ Simple interest does not make those two present values equal. Holding the presen
 Invariants the tests check
 
 [IMPLEMENTED] Principal implied by either amount due equals the loan principal exactly.
-[IMPLEMENTED] Total paid equals principal plus simple interest for term plus extension, within one cent. With a zero penalty and a zero fee the gap on the cases in the test is 0.
-[IMPLEMENTED] Extension interest equals simple interest on the principal for the extension months, as its own product.
+[IMPLEMENTED] Total paid equals principal plus simple interest for term plus extension. With a zero penalty and a zero fee the amounts match exactly.
+[IMPLEMENTED] Extension interest equals simple interest for the combined months minus simple interest for the original term.
 [IMPLEMENTED] Penalty and fee are 0.
 [IMPLEMENTED] A grant, including months already used, never exceeds 3. A larger shortfall never grants fewer months. A zero shortfall grants nothing.
 [IMPLEMENTED] bullet_relief(13630, 12000, 1_000_001, 250, months_already_extended=1) is severity 163/1363, 2 months, 4,167 cents, penalty 0, fee 0. That expected result is written in the test. It is not produced by calling the function twice.
