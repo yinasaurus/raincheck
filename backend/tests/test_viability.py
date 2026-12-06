@@ -181,38 +181,72 @@ def reference_half_even(numerator: int, denominator: int) -> int:
     return quotient if quotient % 2 == 0 else quotient + 1
 
 
-def reference_funding_gap(loans: int, principal: int, cost_of_funds_bps: int, months: int) -> int:
+def reference_carrying_cost(loans: int, principal: int, cost_of_funds_bps: int, months: int) -> int:
+    """Round one loan, then multiply. Independent of policy.viability."""
     if months == 0 or principal == 0 or cost_of_funds_bps == 0:
         return 0
     return loans * reference_half_even(principal * cost_of_funds_bps * months, 120_000)
 
 
+def reference_extension_interest(loans: int, principal: int, rate_bps: int, term: int, months: int) -> int:
+    """Extended product minus term product, each rounded once, then times the book."""
+    full = reference_half_even(principal * rate_bps * (term + months), 120_000)
+    term_interest = reference_half_even(principal * rate_bps * term, 120_000)
+    return loans * (full - term_interest)
+
+
 def test_a_zone_moves_the_whole_book_together():
     # 100 identical PHP 50,000 loans at 2% for 4 months. Written here.
-    # Term interest is 33,333 cents. A 1-month extension adds 8,334.
-    # Funding at 400 bps for 1, 2, and 3 months is 16,667, 33,333, and 50,000
-    # cents per loan. The book is 100 times the principal, not 100 times a frequency.
+    # Term interest is 33,333 cents. Extension interest is 8,334, 16,667, 25,000.
+    # Carrying cost at 400 bps is 16,667, 33,333, and 50,000 cents per loan.
+    # Net cost is carrying cost minus extension interest: 8,333, 16,666, 25,000.
+    # The book is 100 times one loan, not 100 times a relief frequency.
     assert EXAMPLE_BOOK_LOANS == 100
     book = 100 * PRINCIPAL
+    maturing = 100 * 5_033_333
+    # due later, carrying cost, share of principal, extension interest, net cost
     expected = {
-        1: (504_166_700, 1_666_700, Fraction(1_666_700, book)),
-        2: (505_000_000, 3_333_300, Fraction(3_333_300, book)),
-        3: (505_833_300, 5_000_000, Fraction(1, 100)),
+        1: (504_166_700, 1_666_700, Fraction(16_667, 5_000_000), 833_400, 833_300),
+        2: (505_000_000, 3_333_300, Fraction(33_333, 5_000_000), 1_666_700, 1_666_600),
+        3: (505_833_300, 5_000_000, Fraction(1, 100), 2_500_000, 2_500_000),
     }
-    for months, (due_later, gap, share) in expected.items():
+    per_loan_net = {1: 8_333, 2: 16_666, 3: 25_000}
+    shortfall_for = {1: Fraction(3, 100), 2: Fraction(7, 100), 3: Fraction(12, 100)}
+    for months, (due_later, carrying, share, earned, net) in expected.items():
         row = portfolio_liquidity(100, PRINCIPAL, 200, 4, months, 400)
         assert row.label == ILLUSTRATIVE
+        assert row.carrying_cost_name == (
+            "funding cost of carrying the extension (gross, before extension interest)"
+        )
         assert row.principal_moved_cents == book
         assert row.interest_moved_cents == 100 * 33_333
-        assert row.amount_leaving_original_month_cents == 100 * 5_033_333
+        assert row.amount_leaving_original_month_cents == maturing
+        assert row.maturing_book_cents == maturing
+        assert row.cash_not_arriving_share_of_maturing_book == 1
         assert row.amount_due_at_extended_month_cents == due_later
-        assert row.funding_gap_cents == gap
-        assert row.funding_gap_cents == reference_funding_gap(100, PRINCIPAL, 400, months)
+        assert row.carrying_cost_gross_cents == carrying
+        assert row.carrying_cost_gross_cents == reference_carrying_cost(100, PRINCIPAL, 400, months)
+        assert row.extension_interest_earned_cents == earned
+        assert row.extension_interest_earned_cents == reference_extension_interest(
+            100, PRINCIPAL, 200, 4, months
+        )
+        assert row.net_cost_cents == net
+        assert row.net_cost_cents == carrying - earned
         assert row.book_cents == book
-        assert row.gap_share_of_book == share
+        assert row.carrying_cost_share_of_book == share
+        one = lender_event(
+            PRINCIPAL, 200, 4, shortfall_for[months], 400, Fraction(0), Fraction(1)
+        )
+        assert one.net_cost_cents == per_loan_net[months]
+        assert row.net_cost_cents == 100 * one.net_cost_cents
+        assert row.extension_interest_earned_cents == 100 * one.interest_income_gained_cents
+        assert row.carrying_cost_gross_cents == 100 * one.funding_cost_cents
         assert "perfectly correlated" in row.note
-        assert "liquidity cost" in row.note
+        assert "main constraint" in row.main_constraint
         quiet = portfolio_liquidity(100, PRINCIPAL, 200, 4, months, 0)
-        assert quiet.funding_gap_cents == 0
-        assert quiet.gap_share_of_book == 0
+        assert quiet.carrying_cost_gross_cents == 0
+        assert quiet.carrying_cost_share_of_book == 0
+        assert quiet.extension_interest_earned_cents == earned
+        assert quiet.net_cost_cents == -earned
         assert quiet.principal_moved_cents == book
+        assert quiet.cash_not_arriving_share_of_maturing_book == 1

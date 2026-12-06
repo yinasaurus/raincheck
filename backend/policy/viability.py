@@ -284,8 +284,17 @@ EXAMPLE_BOOK_LOANS = 100
 CORRELATION_NOTE = (
     "A rainfall trigger is a perfectly correlated event within a zone. "
     "Every loan in the book extends in the same month. "
-    "The funding gap is a liquidity cost the lender must be able to fund. "
     "ILLUSTRATIVE. This is not a finding that the lender can fund it."
+)
+
+# Gross of the interest the extension itself earns. Not the cash that misses the month.
+CARRYING_COST_GROSS = (
+    "funding cost of carrying the extension (gross, before extension interest)"
+)
+
+MAIN_CONSTRAINT = (
+    "Cash that does not arrive in the original month is the lender's main constraint. "
+    "The funding cost of carrying the extension is not that constraint."
 )
 
 
@@ -299,10 +308,16 @@ class PortfolioLiquidity:
     interest_moved_cents: int
     amount_leaving_original_month_cents: int
     amount_due_at_extended_month_cents: int
-    funding_gap_cents: int
+    carrying_cost_name: str
+    carrying_cost_gross_cents: int
+    carrying_cost_share_of_book: Fraction
+    extension_interest_earned_cents: int
+    net_cost_cents: int
+    maturing_book_cents: int
+    cash_not_arriving_share_of_maturing_book: Fraction
     book_cents: int
-    gap_share_of_book: Fraction
     note: str
+    main_constraint: str
 
 
 def portfolio_liquidity(
@@ -315,10 +330,15 @@ def portfolio_liquidity(
 ) -> PortfolioLiquidity:
     """Cash that leaves the original maturity month when a whole zone extends together.
 
-    The funding gap is simple interest on the unpaid principal for the extension,
-    at the cost-of-funds rate, times the number of loans. It is not the expected
-    cost from a relief frequency. A zone either all extends, or none of it does.
-    Every figure is ILLUSTRATIVE.
+    The funding cost of carrying the extension (gross, before extension interest)
+    is simple interest on the unpaid principal for the extension, at the
+    cost-of-funds rate, times the number of loans. Extension interest earned is
+    the extra interest on the same loans. Net cost is the carrying cost minus
+    that interest. Neither one is the expected cost from a relief frequency.
+    Cash that does not arrive in the original month is principal plus the
+    original interest for the whole book. That amount, not the carrying cost,
+    is the lender's main constraint. A zone either all extends, or none of it
+    does. Every figure is ILLUSTRATIVE.
     """
     if loan_count <= 0:
         raise ValueError("loan count must be positive")
@@ -335,9 +355,13 @@ def portfolio_liquidity(
     interest_moved = loan_count * term_interest if moves else 0
     leaving = loan_count * schedule.due_at_original_maturity_cents if moves else 0
     arriving = loan_count * schedule.due_at_extended_maturity_cents
-    gap = loan_count * funding_cost_cents(principal_cents, cost_of_funds_bps, extension_months)
+    carrying = loan_count * funding_cost_cents(principal_cents, cost_of_funds_bps, extension_months)
+    earned = loan_count * schedule.extension_interest_cents
+    net = carrying - earned
     book = loan_count * principal_cents
-    share = Fraction(gap, book) if book else Fraction(0)
+    maturing = loan_count * schedule.due_at_original_maturity_cents
+    share = Fraction(carrying, book) if book else Fraction(0)
+    of_maturing = Fraction(leaving, maturing) if maturing else Fraction(0)
     return PortfolioLiquidity(
         label=ILLUSTRATIVE,
         loan_count=loan_count,
@@ -347,10 +371,16 @@ def portfolio_liquidity(
         interest_moved_cents=interest_moved,
         amount_leaving_original_month_cents=leaving,
         amount_due_at_extended_month_cents=arriving,
-        funding_gap_cents=gap,
+        carrying_cost_name=CARRYING_COST_GROSS,
+        carrying_cost_gross_cents=carrying,
+        carrying_cost_share_of_book=share,
+        extension_interest_earned_cents=earned,
+        net_cost_cents=net,
+        maturing_book_cents=maturing,
+        cash_not_arriving_share_of_maturing_book=of_maturing,
         book_cents=book,
-        gap_share_of_book=share,
         note=CORRELATION_NOTE,
+        main_constraint=MAIN_CONSTRAINT,
     )
 
 
