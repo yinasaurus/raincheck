@@ -1,0 +1,85 @@
+Rainfed versus irrigated check. Plan, committed before any rainfall is fetched or joined.
+6 Dec 2026. No model is fitted. This is not the machine-learning study declined in docs/panel_feasibility.txt. The live demo, the 1,363.0 mm payment line, the seasonal tiers, the contract, and v1 are not inputs and are not changed.
+
+Question. Does a rainfall shortfall track yield loss more in rainfed provinces than in irrigated ones?
+
+Groups. Membership is fixed here. Rainfed share varies by year. The share used is the mean, over the years in a series that pass criterion (a) in docs/panel_feasibility.txt, of Semester 2 rainfed harvested area divided by Semester 2 all-palay harvested area. That is the mean already computed for that note. It is not recomputed from rainfall.
+
+Group A is the 20 provinces with a yield series and a mean rainfed share of at least 0.50, listed there in descending share. The PSA row for Tawi-Tawi is spelled Tawi-tawi.
+
+  Tawi-Tawi            1.0000
+  Sulu                0.9745
+  Samar               0.8889
+  Northern Samar      0.8688
+  Masbate             0.8411
+  Guimaras            0.8251
+  Lanao del Sur       0.7809
+  Maguindanao del Sur 0.7481
+  Capiz               0.7358
+  Eastern Samar       0.6916
+  Marinduque          0.6078
+  Zamboanga Sibugay   0.6040
+  Zamboanga del Norte 0.5940
+  Iloilo              0.5744
+  Catanduanes         0.5197
+  Bohol               0.5144
+  Romblon             0.5141
+  Palawan             0.5090
+  Aklan               0.5080
+  Antique             0.5043
+
+Group B is the 20 provinces with a yield series and the lowest mean rainfed share, in ascending share. The next province, Surigao del Norte, is 0.1276 and is not included. No name is in both groups.
+
+  Camiguin            0.0105
+  Biliran             0.0191
+  Bataan              0.0279
+  Laguna              0.0301
+  Nueva Vizcaya       0.0417
+  Davao del Sur       0.0595
+  Isabela             0.0632
+  Pampanga            0.0679
+  Aurora              0.0800
+  Davao del Norte     0.0851
+  Kalinga             0.0858
+  Misamis Occidental  0.0859
+  Misamis Oriental    0.0881
+  Ifugao              0.0907
+  Cebu                0.1058
+  Siquijor            0.1082
+  Tarlac              0.1103
+  Quirino             0.1105
+  Bukidnon            0.1254
+  Southern Leyte      0.1262
+
+Yield outcome. Semester 2 (July-December) all-palay yield, production divided by harvested area and rounded to 0.01 tonnes per hectare, the derivation already used for the Nueva Ecija file. Deviation is from an expanding-window linear trend on prior years only, minimum 8 prior years, the same function as the trigger comparison: expected yield = slope x year + intercept, deviation = round((actual / expected - 1) x 100). A year is not scored when the yield is missing or the expected yield is not positive. The first scored year of a series that starts in 2001 is 2009.
+
+Primary label: a loss season is a deviation of -10% or lower. Sensitivity label: -15% or lower. The yield trigger itself is not evaluated. At -10% its hits are true by definition, because the rule and the loss label are the same. These counts describe the label. They are not a performance measure of a yield trigger.
+
+Rainfall. Open-Meteo archive, daily precipitation_sum, at one centroid per province. Primary window: 1 June through 31 October, summed. Sensitivity window: 1 July through 30 November, summed. Only these 40 centroids are requested. Nothing else is fetched.
+
+The centroid is the shoelace centroid of the exterior ring of the polygon part with the largest absolute area, in the cached 2023 province file already cited in docs/panel_feasibility.txt (longitude and latitude as stored). Holes are ignored. The request uses that point rounded to 4 decimal degrees, timezone Asia/Manila. Name match is exact on ADM2_EN, with two aliases fixed now: PSA "Tawi-tawi" is polygon "Tawi-Tawi", and PSA "Samar" is polygon "Samar (Western Samar)". A name that does not match is missing. It is not renamed after the rainfall is seen.
+
+The rainfall percentage is 100 times that season's total divided by the mean of the same province's totals in prior years only. The minimum is 8 prior years with a complete window. A season with a missing day has no total and is not scored. A prior mean of 0 leaves the percentage unscored. The percentage is not rounded before the comparison. The first scored rainfall year for a series that starts in 2001 is 2009.
+
+One request per province covers 1 January 2001 through 31 December 2025, one variable. On the call weight already written in docs/panel_feasibility.txt, that is about 65 calls per province and about 2,600 calls for 40 provinces, inside the free-tier caps of 10,000 a day, 5,000 an hour, and 300,000 a month. Requests are spaced at least 8 seconds apart so the per-minute weight stays under 600. The response is cached under backend/data/panel/raw/open_meteo/, which is gitignored with the rest of that raw folder. A second run reads the cache and does not call the network again.
+
+Attribution. Weather data by Open-Meteo.com (https://open-meteo.com/), CC BY 4.0. The change is the sum over the window. Free access is non-commercial. Yields are Philippine Statistics Authority OpenSTAT, CC BY 4.0 (https://openstat.psa.gov.ph/Terms). Yield is a derived field.
+
+Rainfall trigger under test. It fires when the percentage is strictly below 80 (primary). Sensitivity cuts are strictly below 70, 75, and 85. This is not the demo's 1,363.0 mm line.
+
+A province-season enters the metrics only when both the yield deviation and the rainfall percentage are scored. The decision rule uses the primary window, the primary 80% cut, and the primary -10% label. The other cuts are reported and do not replace that rule.
+
+Metrics.
+(a) Per group, the trigger fire rate: scored seasons in which the trigger fired, divided by scored seasons.
+(b) Lift = P(loss | fired) / P(loss). P(loss) is the base rate of loss seasons in the scored seasons of that group. If no season fired, or no scored season is a loss, lift is undefined.
+(c) Hit rate: among loss seasons, the share on which the rainfall trigger fired. Miss rate: among loss seasons, the share on which it did not fire. The loss label does not use the rainfall trigger, so these two rates are defined. The same rates for a yield trigger are not computed.
+(d) For each province, the Spearman correlation between the rainfall percentage and the yield deviation, on the scored pairs. Spearman is the Pearson correlation of average ranks, ties sharing a rank, and it is undefined with fewer than 3 pairs or with no variation in either rank. The reported figure is the median of the defined province correlations. Median of an even count is the mean of the two central values.
+(e) Group A minus group B, for the lift in (b) and for the median Spearman in (d).
+
+A positive Spearman is the direction in which a higher rainfall percentage goes with a higher yield deviation. A shortfall tracking a loss has that sign. A negative Spearman is the opposite direction.
+
+Uncertainty. Seasons within a year are correlated across provinces, so the resample draws years, and every scored province-season of a drawn year moves together. The year pool is every calendar year with at least one scored season in group A or group B on the specification being reported. One sequence of 2,000 draws is shared by both groups. Each draw samples that pool with replacement, once per year in the pool, with random.Random(1363) and random.choice. A year drawn twice is included twice. The 95% interval is the 2.5 and 97.5 percentiles of the defined resampled statistics, linear interpolation at (n - 1) times the fraction, the same percentile method as validation/analyze.py. A resample whose statistic is undefined is dropped and counted. If fewer than 1,000 of the 2,000 resamples are defined, that interval is not used and the check does not clear. The effective sample is closer to the number of years than to the number of province-seasons.
+
+Decision rule, written now. Report the sentence "rainfall shortfall tracks yield loss in rainfed provinces" only if all four of these are true on the primary specification: group A's lift interval lies entirely above 1, group A's median Spearman interval lies entirely above 0, the group A-minus-B lift interval lies entirely above 0, and the group A-minus-B median Spearman interval lies entirely above 0. An interval that lies entirely on the other side of 1 or 0 is a reversed sign. A reversed sign is not support, and it is named as reversed. Report "mixed" when at least one of the four checks clears and at least one does not. Report "not supported" when none of the four clears. Do not describe a negative or reversed sign as support. Do not choose a sensitivity cut because it meets the rule.
+
+Limitations to state with the result. A centroid rainfall total is a crude stand-in for farm weather. The June-October window and Semester 2 (July-December) are different calendars, and the July-November sensitivity does not remove that. Several province rows change geography; Sulu and Siquijor end in 2023, and Maguindanao del Sur may not be the same area across the split. Losses from typhoons, pests, and other causes are inside the yield label. The rainfed share is harvested area, not an irrigation-service inventory, and no other irrigation data is used. No model is fitted.
